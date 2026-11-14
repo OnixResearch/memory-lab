@@ -3,8 +3,10 @@
 Source implementation and verification are tracked separately. Check an item
 only after the referenced work or observation exists; record command and result
 for verification. Local Rust verification is retained in
-[`evidence/bootstrap`](../../../evidence/bootstrap/README.md). Nix verification
-remains pending on the configured CI runner.
+[`evidence/bootstrap`](../../../evidence/bootstrap/README.md). The pinned Nix
+checks, package build, and benchmark also passed in
+[GitHub Actions run 43560531764](https://github.com/OnixResearch/memory-lab/actions/runs/43560531764)
+for source commit `aa2ad0bc4214187c5e0ef88964582f5ef98073ab`.
 
 ## Implementation
 
@@ -23,10 +25,10 @@ remains pending on the configured CI runner.
 - [x] Verify an existing output directory is refused without modification.
 - [x] Verify invalid CLI arguments fail before output side effects.
 - [x] Check formatting and Clippy with warnings denied; record the local Nix limitation.
-- [ ] Run the pinned Nix flake checks and build on the configured CI runner.
+- [x] Run the pinned Nix flake checks and build on the configured CI runner (run 43560531764).
 
 ## Follow-up boundaries
 
 - [x] Link issues for real adapters, the matched comparison, reader separation,
       run provenance/cost, and downstream task evaluation.
-- [x] Retain actual local verification evidence; leave this change open until its Nix check is observed.
+- [x] Retain actual local verification evidence and link the observed successful Nix run.
