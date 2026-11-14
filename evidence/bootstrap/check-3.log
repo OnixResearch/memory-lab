@@ -1,0 +1,34 @@
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test tests::extra_or_unknown_arguments_are_rejected ... ok
+test tests::json_strings_escape_control_characters_and_unicode_correctly ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 5 tests
+test invalid_event_identity_and_retraction_are_refused_before_observation ... ok
+test adapter_observes_only_current_prefix_and_queries_without_gold ... ok
+test fixture_exercises_correction_unknown_conflict_and_independent_support ... ok
+test independent_oracle_catches_stale_and_conflict_blind_baseline ... ok
+test fresh_reruns_are_identical ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test unknown_argument_creates_no_output ... ok
+test cli_retains_complete_report_and_refuses_to_overwrite_it ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running unittests src/lib.rs (target/debug/deps/memory_lab-6c146e8b16f963cc)
+     Running unittests src/main.rs (target/debug/deps/memory_lab-8b45427c6ac0737a)
+     Running tests/benchmark.rs (target/debug/deps/benchmark-357bcb8fafac5775)
+     Running tests/cli.rs (target/debug/deps/cli-362458e70eada1a4)

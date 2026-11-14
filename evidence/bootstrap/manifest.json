@@ -1,0 +1,87 @@
+{
+  "schema": "memory-lab.bootstrap-evidence.v1",
+  "scope": "synthetic model-free seed; real backend adapters absent",
+  "source_revision": null,
+  "source_identity": "sha256 of the exact tested source files below",
+  "source_files": {
+    "Cargo.toml": "7d02256cd568ac7bbe18abade0c359b1ff3d236b9907dfa87936e9bf045a594e",
+    "Cargo.lock": "20d4a4601f745a8073babb5d4621ae6e7a9ebedcf1b8866fd3773165507dd388",
+    "rust-toolchain.toml": "b323b19900e4b811af0a8facce5ec11249ed135ae5a46ff5c0be90067521e11f",
+    "src/adapters.rs": "95dd840d7ac82c260c4a5047555374329caecbc88a9a5204162ce8778130e7ad",
+    "src/fixture.rs": "f0e6778604caf072901cf19a7bf871cf9b1f2df2e2747c50ce4cc9b74287decd",
+    "src/lib.rs": "a25bcbdd852b69be150edd7b28313bf50ef77bbd5be664924064846b7638e7a7",
+    "src/main.rs": "9bddc54cdcf4f13a366ecbba1cb02b9603c11e5cbfd9859474717040600b8770",
+    "src/oracle.rs": "c4e82b2c8fa15108bae2d49dc57768b6893e926e53ae2782c73e006e835b236c",
+    "tests/benchmark.rs": "51fd4852c3f56d86bef6fbb7cb063019717156602986df02c2bd54bc2119c99c",
+    "tests/cli.rs": "ac5b0b6c2e5f9359264e2df288a7d752afc67f40279697592b67741b5df76126"
+  },
+  "rustc": "rustc 1.85.1 (4eb161250 2025-03-15)",
+  "cargo": "cargo 1.85.1 (d73d2caf9 2024-12-31)",
+  "checks": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "log": "check-1.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "log": "check-2.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--all-targets"
+      ],
+      "exit_code": 0,
+      "log": "check-3.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--doc"
+      ],
+      "exit_code": 0,
+      "log": "check-4.log"
+    }
+  ],
+  "benchmark_command": [
+    "cargo",
+    "run",
+    "--offline",
+    "--locked",
+    "--",
+    "benchmark",
+    "--out",
+    "<new-directory>"
+  ],
+  "benchmark_exit_code": 0,
+  "nix_verification": "not run: Nix unavailable in the preparation environment",
+  "artifact_sha256": {
+    "inputs.json": "a399ffe288877736dfffcfc985c659df51aa062c0c63388196d3628fa7cd48a2",
+    "results.json": "d7ccd39e73e576bfeb1044f7e21f1505543f57e18d5f13ef8f4b8b7ec35bb367",
+    "summary.md": "4297bfa426da2083f2ca6774e9fd818f2a00fbb35b17bbe580e0ad29aec64a4b",
+    "COMPLETE": "20277c0b1d58a6a1cc59c1870d1d666d8e9aab6c5a01cf44b1066f47dcbc2704"
+  }
+}

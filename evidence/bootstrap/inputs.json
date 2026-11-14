@@ -1,0 +1,8 @@
+{"schema":"memory-lab.inputs.v1","suite_id":"correction-retraction-v1","checkpoints":[{"id":"initial","events":[{"op":"assert","id":"city-1","key":"city","value":"Paris"},{"op":"assert","id":"color-1","key":"color","value":"blue"}],"queries":["city","color","missing"]},
+{"id":"correction","events":[{"op":"retract","id":"city-1"},{"op":"assert","id":"city-2","key":"city","value":"Lyon"}],"queries":["city","color","missing"]},
+{"id":"conflicting-evidence","events":[{"op":"assert","id":"city-3","key":"city","value":"Berlin"}],"queries":["city","color","missing"]},
+{"id":"conflict-retracted","events":[{"op":"retract","id":"city-2"}],"queries":["city","color","missing"]},
+{"id":"all-city-evidence-retracted","events":[{"op":"retract","id":"city-3"}],"queries":["city","color","missing"]},
+{"id":"fresh-city-evidence","events":[{"op":"assert","id":"city-4","key":"city","value":"Oslo"}],"queries":["city","color","missing"]},
+{"id":"independent-same-value-support","events":[{"op":"assert","id":"city-5","key":"city","value":"Oslo"}],"queries":["city","color","missing"]},
+{"id":"one-support-retracted","events":[{"op":"retract","id":"city-4"}],"queries":["city","color","missing"]}]}
