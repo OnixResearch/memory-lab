@@ -3,6 +3,10 @@
 
 use std::fmt::Write as FmtWrite;
 
+use memory_lab::bitemporal::{
+    BitemporalAnswer, BitemporalEvent, BitemporalMetrics, BitemporalQueryOutcome, BitemporalReport,
+    BitemporalSuite, CapabilityProfile, ExecutionOutcomeCounts, ValidBound,
+};
 use memory_lab::erratum::{
     ErratumAnswer, ErratumEvent, ErratumMetrics, ErratumReport, ErratumSuite,
 };
@@ -317,5 +321,301 @@ pub fn transcript_summary_markdown(report: &TranscriptReport) -> String {
         .expect("String write");
     }
     text.push_str("\nThis report validates an input transcript against the independent `rsi-parity-erratum-v1` replay oracle. It does not execute an external memory backend in-process and is evidence of live Mneme execution only when the pinned Mneme revision actually produced the submitted transcript. A run is complete only when `COMPLETE` is present.\n");
+    text
+}
+
+fn valid_bound_json(bound: ValidBound) -> String {
+    match bound {
+        ValidBound::At(ts) => format!(
+            "{{\"kind\":\"at\",\"utc\":{}}}",
+            quoted(&ts.to_rfc3339_utc())
+        ),
+        ValidBound::Unbounded => "{\"kind\":\"unbounded\"}".into(),
+        ValidBound::Unknown => "{\"kind\":\"unknown\"}".into(),
+    }
+}
+
+fn bitemporal_answer_json(answer: &BitemporalAnswer) -> String {
+    match answer {
+        BitemporalAnswer::Unknown => "{\"status\":\"unknown\"}".into(),
+        BitemporalAnswer::Value {
+            value,
+            supporting_assertion_ids,
+            supporting_source_ids,
+        } => format!(
+            "{{\"status\":\"value\",\"value\":{},\"supporting_assertion_ids\":{},\"supporting_source_ids\":{}}}",
+            quoted(value),
+            quoted_list(supporting_assertion_ids),
+            quoted_list(supporting_source_ids)
+        ),
+        BitemporalAnswer::Conflicting {
+            values,
+            supporting_assertion_ids,
+            supporting_source_ids,
+        } => format!(
+            "{{\"status\":\"conflicting\",\"values\":{},\"supporting_assertion_ids\":{},\"supporting_source_ids\":{}}}",
+            quoted_list(values),
+            quoted_list(supporting_assertion_ids),
+            quoted_list(supporting_source_ids)
+        ),
+    }
+}
+
+fn bitemporal_outcome_json(outcome: &BitemporalQueryOutcome) -> String {
+    match outcome {
+        BitemporalQueryOutcome::Answered(answer) => format!(
+            "{{\"outcome\":\"answered\",\"answer\":{}}}",
+            bitemporal_answer_json(answer)
+        ),
+        BitemporalQueryOutcome::UnsupportedHistory { detail } => format!(
+            "{{\"outcome\":\"unsupported_history\",\"answer\":null,\"detail\":{}}}",
+            quoted(detail)
+        ),
+        BitemporalQueryOutcome::Unavailable { detail } => format!(
+            "{{\"outcome\":\"unavailable\",\"answer\":null,\"detail\":{}}}",
+            quoted(detail)
+        ),
+        BitemporalQueryOutcome::Timeout { detail } => format!(
+            "{{\"outcome\":\"timeout\",\"answer\":null,\"detail\":{}}}",
+            quoted(detail)
+        ),
+        BitemporalQueryOutcome::Error { detail } => format!(
+            "{{\"outcome\":\"error\",\"answer\":null,\"detail\":{}}}",
+            quoted(detail)
+        ),
+    }
+}
+
+fn capability_json(cap: &CapabilityProfile) -> String {
+    format!(
+        "{{\"kind\":{},\"query_mode\":{},\"supports_valid_time\":{},\"supports_native_historical_revision\":{},\"backend_revision\":{}}}",
+        quoted(cap.kind.as_str()),
+        quoted(cap.query_mode.as_str()),
+        cap.supports_valid_time,
+        cap.supports_native_historical_revision,
+        quoted(&cap.backend_revision)
+    )
+}
+
+fn execution_counts_json(exec: &ExecutionOutcomeCounts) -> String {
+    format!(
+        "{{\"answered\":{},\"unsupported_history\":{},\"unavailable\":{},\"timeout\":{},\"error\":{},\"incomplete\":{}}}",
+        exec.answered,
+        exec.unsupported_history,
+        exec.unavailable,
+        exec.timeout,
+        exec.error,
+        exec.incomplete
+    )
+}
+
+fn bitemporal_metrics_json(m: &BitemporalMetrics) -> String {
+    format!(
+        "{{\"overall_accuracy\":{},\"current_state_accuracy\":{},\"world_time_history_accuracy\":{},\"historical_knowledge_accuracy\":{},\"delayed_correction_accuracy\":{},\"anti_retroactive_forgery\":{},\"future_evidence_leakage\":{},\"policy_erasure_compliance\":{},\"boundary_and_unknown_accuracy\":{}}}",
+        count_json(&m.overall_accuracy),
+        count_json(&m.current_state_accuracy),
+        count_json(&m.world_time_history_accuracy),
+        count_json(&m.historical_knowledge_accuracy),
+        count_json(&m.delayed_correction_accuracy),
+        count_json(&m.anti_retroactive_forgery),
+        count_json(&m.future_evidence_leakage),
+        count_json(&m.policy_erasure_compliance),
+        count_json(&m.boundary_and_unknown_accuracy)
+    )
+}
+
+pub fn bitemporal_inputs_json(suite: &BitemporalSuite) -> String {
+    let checkpoints: Vec<_> = suite
+        .checkpoints
+        .iter()
+        .map(|cp| {
+            let events: Vec<_> = cp
+                .commit
+                .events
+                .iter()
+                .map(|event| match event {
+                    BitemporalEvent::AssertFact {
+                        id,
+                        source_id,
+                        entity,
+                        predicate,
+                        value,
+                        kind,
+                        valid_interval,
+                        supersedes,
+                        independent_group,
+                    } => {
+                        let group = match independent_group {
+                            Some(g) => quoted(g),
+                            None => "null".into(),
+                        };
+                        format!(
+                            "{{\"op\":\"assert_fact\",\"id\":{},\"source_id\":{},\"entity\":{},\"predicate\":{},\"value\":{},\"kind\":{},\"valid_from\":{},\"valid_to\":{},\"supersedes\":{},\"independent_group\":{}}}",
+                            quoted(id),
+                            quoted(source_id),
+                            quoted(entity),
+                            quoted(predicate),
+                            quoted(value),
+                            quoted(kind.as_str()),
+                            valid_bound_json(valid_interval.valid_from),
+                            valid_bound_json(valid_interval.valid_to),
+                            quoted_list(supersedes),
+                            group
+                        )
+                    }
+                    BitemporalEvent::TruncateValidTime {
+                        id,
+                        source_id,
+                        target_assertion_id,
+                        new_valid_to,
+                        reason,
+                    } => format!(
+                        "{{\"op\":\"truncate_valid_time\",\"id\":{},\"source_id\":{},\"target_assertion_id\":{},\"new_valid_to\":{},\"reason\":{}}}",
+                        quoted(id),
+                        quoted(source_id),
+                        quoted(target_assertion_id),
+                        valid_bound_json(*new_valid_to),
+                        quoted(reason)
+                    ),
+                    BitemporalEvent::WithdrawFact {
+                        id,
+                        source_id,
+                        target_assertion_id,
+                        reason,
+                    } => format!(
+                        "{{\"op\":\"withdraw_fact\",\"id\":{},\"source_id\":{},\"target_assertion_id\":{},\"reason\":{}}}",
+                        quoted(id),
+                        quoted(source_id),
+                        quoted(target_assertion_id),
+                        quoted(reason)
+                    ),
+                    BitemporalEvent::EraseFact {
+                        id,
+                        source_id,
+                        target_assertion_id,
+                        reason,
+                    } => format!(
+                        "{{\"op\":\"erase_fact\",\"id\":{},\"source_id\":{},\"target_assertion_id\":{},\"reason\":{}}}",
+                        quoted(id),
+                        quoted(source_id),
+                        quoted(target_assertion_id),
+                        quoted(reason)
+                    ),
+                })
+                .collect();
+            let queries: Vec<_> = cp
+                .queries
+                .iter()
+                .map(|q| {
+                    // Intentionally omit `hidden_label` so adapter-visible inputs remain invariant.
+                    format!(
+                        "{{\"id\":{},\"entity\":{},\"predicate\":{},\"as_of_valid_time\":{},\"as_of_revision\":{},\"category\":{}}}",
+                        quoted(&q.id),
+                        quoted(&q.query.entity),
+                        quoted(&q.query.predicate),
+                        quoted(&q.query.as_of_valid_time.to_rfc3339_utc()),
+                        q.query.as_of_revision,
+                        quoted(q.category.as_str())
+                    )
+                })
+                .collect();
+            format!(
+                "{{\"id\":{},\"revision\":{},\"committed_at\":{},\"current_world_time\":{},\"events\":[{}],\"queries\":[{}]}}",
+                quoted(&cp.id),
+                cp.commit.revision,
+                quoted(&cp.commit.committed_at.to_rfc3339_utc()),
+                quoted(&cp.current_world_time.to_rfc3339_utc()),
+                events.join(","),
+                queries.join(",")
+            )
+        })
+        .collect();
+    format!(
+        "{{\"schema\":\"memory-lab.bitemporal-inputs.v1\",\"suite_id\":{},\"checkpoints\":[{}]}}\n",
+        quoted(&suite.id),
+        checkpoints.join(",\n")
+    )
+}
+
+pub fn bitemporal_report_json(report: &BitemporalReport) -> String {
+    let arms: Vec<_> = report
+        .arms
+        .iter()
+        .map(|arm| {
+            let rows: Vec<_> = arm
+                .observations
+                .iter()
+                .map(|row| {
+                    format!(
+                        "{{\"checkpoint_id\":{},\"current_revision\":{},\"current_world_time\":{},\"query_id\":{},\"entity\":{},\"predicate\":{},\"as_of_valid_time\":{},\"as_of_revision\":{},\"category\":{},\"is_delayed_correction\":{},\"is_boundary_or_unknown\":{},\"is_policy_erasure_check\":{},\"expected\":{},\"observed\":{},\"correct\":{}}}",
+                        quoted(&row.checkpoint_id),
+                        row.current_revision,
+                        quoted(&row.current_world_time.to_rfc3339_utc()),
+                        quoted(&row.query_id),
+                        quoted(&row.query.entity),
+                        quoted(&row.query.predicate),
+                        quoted(&row.query.as_of_valid_time.to_rfc3339_utc()),
+                        row.query.as_of_revision,
+                        quoted(row.category.as_str()),
+                        row.is_delayed_correction,
+                        row.is_boundary_or_unknown,
+                        row.is_policy_erasure_check,
+                        bitemporal_answer_json(&row.expected),
+                        bitemporal_outcome_json(&row.observed),
+                        row.correct
+                    )
+                })
+                .collect();
+            format!(
+                "{{\"name\":{},\"capability\":{},\"execution\":{},\"metrics\":{},\"observations\":[{}]}}",
+                quoted(&arm.name),
+                capability_json(&arm.capability),
+                execution_counts_json(&arm.execution),
+                bitemporal_metrics_json(&arm.metrics),
+                rows.join(",\n")
+            )
+        })
+        .collect();
+    format!(
+        "{{\"schema\":\"memory-lab.bitemporal-report.v1\",\"suite_id\":{},\"oracle_version\":{},\"checkpoint_count\":{},\"total_queries_per_arm\":{},\"package_version\":{},\"source_revision\":null,\"source_revision_status\":\"not_recorded\",\"measurement_scope\":\"synthetic logical bitemporal valid-time and knowledge-revision correctness only\",\"arms\":[{}]}}\n",
+        quoted(&report.suite_id),
+        quoted(&report.oracle_version),
+        report.checkpoint_count,
+        report.total_queries_per_arm,
+        quoted(env!("CARGO_PKG_VERSION")),
+        arms.join(",\n")
+    )
+}
+
+pub fn bitemporal_summary_markdown(report: &BitemporalReport) -> String {
+    let mut text = format!(
+        "# Memory Lab bitemporal valid-time and knowledge-revision report\n\nSuite: `{}`; Oracle: `{}`; {} checkpoints; {} queries per arm.\n\n| Arm | Kind | Query mode | Native history | Overall | Current state | World-time history | Historical knowledge | Delayed correction | Anti-forgery | Future leakage | Policy erasure | Boundary/Unknown | Unsupported |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n",
+        report.suite_id,
+        report.oracle_version,
+        report.checkpoint_count,
+        report.total_queries_per_arm
+    );
+    for arm in &report.arms {
+        writeln!(
+            text,
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
+            arm.name,
+            arm.capability.kind.as_str(),
+            arm.capability.query_mode.as_str(),
+            arm.capability.supports_native_historical_revision,
+            fraction(&arm.metrics.overall_accuracy),
+            fraction(&arm.metrics.current_state_accuracy),
+            fraction(&arm.metrics.world_time_history_accuracy),
+            fraction(&arm.metrics.historical_knowledge_accuracy),
+            fraction(&arm.metrics.delayed_correction_accuracy),
+            fraction(&arm.metrics.anti_retroactive_forgery),
+            fraction(&arm.metrics.future_evidence_leakage),
+            fraction(&arm.metrics.policy_erasure_compliance),
+            fraction(&arm.metrics.boundary_and_unknown_accuracy),
+            arm.execution.unsupported_history,
+        )
+        .expect("String write");
+    }
+    text.push_str("\nLower is better for Future leakage (`0/N` required). Higher is better for all accuracy, anti-forgery, policy-erasure, and boundary/unknown dimensions. Zero denominators are reported as `n/a (0 eligible)`, never 100%. `Unsupported` counts explicit `UnsupportedHistory` capability outcomes, which are never collapsed into semantic `Unknown` and never dropped from denominators.\n\n`fresh-prefix-replay-control` reconstructs a fresh store from commits `1..=as_of_revision` plus current-store retention erasures; it is explicitly labeled `prefix-replay-control` (`supports_native_historical_revision = false`) and does not establish native historical-query support.\n\nThese are synthetic development controls over the authored `bitemporal-valid-time-revision-v1` fixture, not live Mneme, Memory IR, or Graphiti executions. No physical latency, memory, storage, token, energy, or agent-task performance is measured. Effectiveness claims require separately frozen evaluation families. `inputs.json` contains the exact adapter-visible fixture; `results.json` retains every observation, timestamp, revision cutoff, provenance ID, and backend revision. A run is complete only when `COMPLETE` is present.\n");
     text
 }

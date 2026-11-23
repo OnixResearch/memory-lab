@@ -20,6 +20,7 @@ checkpoint: a changing city, an unaffected color, and a missing fact.
 | `latest-assertion` synthetic baseline | Deliberate negative control; ignores retractions and conflicts |
 | `active-records` synthetic baseline | Stateful baseline that retains active assertions |
 | RSI parity-bug erratum suite (`rsi-parity-erratum-v1`) | Implemented: 14 pre-`89d562c7` runs, 9 derived verdicts, transitive retraction, post-fix supersession, and 3 synthetic baselines |
+| Bitemporal valid-time and revision suite (`bitemporal-valid-time-revision-v1`) | Implemented: half-open valid-time intervals, UTC timezone normalization, delayed/backdated corrections, retroactive truncation, policy erasure, 4 synthetic baselines, and a distinct fresh prefix-replay control |
 | Bounded adapter transcript contract (`memory-lab.adapter-transcript.v1`) | Implemented: strict bounded JSON validation and qualification gates against the independent erratum oracle |
 | Per-query results and exact metric counts | Written to a new output directory |
 | Live Mneme adapter execution | Planned; contract implemented, no live Mneme comparison is claimed |
@@ -41,6 +42,7 @@ cargo test --locked
 mkdir -p runs
 cargo run --locked -- benchmark --out runs/first-baseline
 cargo run --locked -- rsi-erratum-benchmark --out runs/rsi-erratum-baseline
+cargo run --locked -- bitemporal-benchmark --out runs/bitemporal-baseline
 cargo run --locked -- validate-adapter-transcript --input TRANSCRIPT.json --out runs/adapter-qualification
 ```
 
@@ -83,8 +85,12 @@ the exact tested source. The
 [RSI parity-bug erratum evidence](evidence/rsi-parity-erratum-retraction/README.md)
 retains deterministic local outputs for `rsi-erratum-benchmark`, synthetic
 `memory-lab.adapter-transcript.v1` qualification controls, 2-run byte-identical
-determinism checks, and SHA-256 source/artifact manifests. These are synthetic
-controls; real backend executions are tracked in
+determinism checks, and SHA-256 source/artifact manifests. The
+[bitemporal valid-time and revision evidence](evidence/bitemporal-valid-time-revision/README.md)
+retains deterministic local outputs for `bitemporal-benchmark`, 2-run
+byte-identical checks, prior-suite preservation verification, and SHA-256
+source/artifact manifests. These are synthetic controls; real backend
+executions are tracked in
 [#1](https://github.com/OnixResearch/memory-lab/issues/1) and
 [#2](https://github.com/OnixResearch/memory-lab/issues/2).
 

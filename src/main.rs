@@ -10,25 +10,28 @@ use std::io::{Read as IoRead, Write as IoWrite};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use memory_lab::bitemporal::evaluate_bitemporal;
 use memory_lab::erratum::evaluate_erratum;
 use memory_lab::transcript::evaluate_transcript;
 use memory_lab::{
-    adapters, erratum_adapters, erratum_fixture, evaluate, fixture, Answer, Count, Event, Report,
-    Suite,
+    adapters, bitemporal_adapters, bitemporal_fixture, erratum_adapters, erratum_fixture, evaluate,
+    fixture, Answer, Count, Event, Report, Suite,
 };
 
 use crate::json_codec::{parse_adapter_transcript, quoted, MAX_TRANSCRIPT_BYTES};
 use crate::render::{
+    bitemporal_inputs_json, bitemporal_report_json, bitemporal_summary_markdown,
     erratum_inputs_json, erratum_report_json, erratum_summary_markdown, transcript_inputs_json,
     transcript_report_json, transcript_summary_markdown,
 };
 
-const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines do not execute Mneme or Memory IR.\n";
+const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines do not execute Mneme or Memory IR.\n";
 
 enum Command {
     Help,
     Benchmark(PathBuf),
     RsiErratumBenchmark(PathBuf),
+    BitemporalBenchmark(PathBuf),
     ValidateAdapterTranscript { input: PathBuf, out: PathBuf },
 }
 
@@ -48,6 +51,11 @@ fn parse(args: &[String]) -> Result<Command, String> {
             if command == "rsi-erratum-benchmark" && flag == "--out" && is_valid_path_arg(path) =>
         {
             Ok(Command::RsiErratumBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "bitemporal-benchmark" && flag == "--out" && is_valid_path_arg(path) =>
+        {
+            Ok(Command::BitemporalBenchmark(PathBuf::from(path)))
         }
         [command, flag1, val1, flag2, val2] if command == "validate-adapter-transcript" => {
             if flag1 == "--input"
@@ -73,7 +81,7 @@ fn parse(args: &[String]) -> Result<Command, String> {
             }
         }
         _ => Err(
-            "expected `benchmark --out NEW_DIRECTORY`, `rsi-erratum-benchmark --out NEW_DIRECTORY`, `validate-adapter-transcript --input FILE --out NEW_DIRECTORY`, or `--help`"
+            "expected `benchmark --out NEW_DIRECTORY`, `rsi-erratum-benchmark --out NEW_DIRECTORY`, `bitemporal-benchmark --out NEW_DIRECTORY`, `validate-adapter-transcript --input FILE --out NEW_DIRECTORY`, or `--help`"
                 .into(),
         ),
     }
@@ -95,6 +103,7 @@ fn main() -> ExitCode {
         }
         Command::Benchmark(path) => benchmark(&path),
         Command::RsiErratumBenchmark(path) => rsi_erratum_benchmark(&path),
+        Command::BitemporalBenchmark(path) => bitemporal_benchmark(&path),
         Command::ValidateAdapterTranscript { input, out } => {
             validate_adapter_transcript(&input, &out)
         }
@@ -155,6 +164,24 @@ fn rsi_erratum_benchmark(path: &Path) -> Result<String, String> {
     let inputs = erratum_inputs_json(&suite);
     let results = erratum_report_json(&report);
     let summary = erratum_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn bitemporal_benchmark(path: &Path) -> Result<String, String> {
+    let suite = bitemporal_fixture::bitemporal_valid_time_revision();
+    let report = evaluate_bitemporal(&suite, bitemporal_adapters::baselines())?;
+    let inputs = bitemporal_inputs_json(&suite);
+    let results = bitemporal_report_json(&report);
+    let summary = bitemporal_summary_markdown(&report);
     write_output_bundle(
         path,
         &[
@@ -317,6 +344,8 @@ mod tests {
             vec!["benchmark", "--out", "somewhere", "--unknown"],
             vec!["benchmark", "--out", "--bad"],
             vec!["rsi-erratum-benchmark", "--out", "--bad"],
+            vec!["bitemporal-benchmark", "--out", "--bad"],
+            vec!["bitemporal-benchmark", "--out", "dir", "--extra"],
             vec!["validate-adapter-transcript", "--input", "a.json"],
             vec![
                 "validate-adapter-transcript",

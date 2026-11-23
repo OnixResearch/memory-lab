@@ -268,3 +268,49 @@ fn validate_adapter_transcript_rejects_malformed_and_duplicate_key_inputs_withou
         fs::remove_file(input).unwrap();
     }
 }
+
+#[test]
+fn bitemporal_benchmark_is_byte_identical_with_empty_complete_and_refuses_overwrite() {
+    let run1 = fresh_path();
+    let run2 = fresh_path();
+    for dir in [&run1, &run2] {
+        let out = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+            .args(["bitemporal-benchmark", "--out"])
+            .arg(dir)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    for name in ["inputs.json", "results.json", "summary.md", "COMPLETE"] {
+        let b1 = fs::read(run1.join(name)).unwrap();
+        let b2 = fs::read(run2.join(name)).unwrap();
+        assert_eq!(b1, b2, "mismatch in {name}");
+        assert!(
+            !String::from_utf8_lossy(&b1).contains("/home/"),
+            "{name} leaked /home/ path"
+        );
+    }
+    assert!(fs::read(run1.join("COMPLETE")).unwrap().is_empty());
+
+    let results = fs::read_to_string(run1.join("results.json")).unwrap();
+    assert!(results.contains("\"schema\":\"memory-lab.bitemporal-report.v1\""));
+    assert!(results.contains("\"suite_id\":\"bitemporal-valid-time-revision-v1\""));
+    assert!(results.contains("\"oracle_version\":\"bitemporal-replay-oracle.v1\""));
+    assert!(results.contains("\"query_mode\":\"native-historical-query\""));
+    assert!(results.contains("\"query_mode\":\"fresh-prefix-replay\""));
+    assert!(results.contains("\"outcome\":\"unsupported_history\""));
+
+    let overwrite = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+        .args(["bitemporal-benchmark", "--out"])
+        .arg(&run1)
+        .output()
+        .unwrap();
+    assert!(!overwrite.status.success());
+
+    fs::remove_dir_all(run1).unwrap();
+    fs::remove_dir_all(run2).unwrap();
+}

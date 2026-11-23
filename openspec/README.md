@@ -8,6 +8,9 @@ The initial change is
 The Phase 5 RSI Lab parity-bug erratum benchmark and external-adapter transcript
 contract live in
 [`rsi-parity-erratum-retraction`](changes/rsi-parity-erratum-retraction/proposal.md).
+The bitemporal valid-time and knowledge-revision evaluation suite (issue #12)
+lives in
+[`bitemporal-valid-time-revision`](changes/bitemporal-valid-time-revision/proposal.md).
 Changes remain active until their acceptance checks have retained evidence. Code
 existence, planned CI, and issue creation do not complete a verification task.
 

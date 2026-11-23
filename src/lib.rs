@@ -3,6 +3,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 pub mod adapters;
+pub mod bitemporal;
+pub mod bitemporal_adapters;
+pub mod bitemporal_fixture;
+mod bitemporal_oracle;
 pub mod erratum;
 pub mod erratum_adapters;
 pub mod erratum_fixture;
