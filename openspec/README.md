@@ -21,9 +21,14 @@ direct-write updates (issue #18) live in:
 - [`action-outcome-verification`](changes/action-outcome-verification/proposal.md)
 - [`compaction-regimes-comparison`](changes/compaction-regimes-comparison/proposal.md)
 - [`flag-and-curator-comparison`](changes/flag-and-curator-comparison/proposal.md)
+The pinned Mneme & Memory IR adapter boundary comparison (#1, #2, #3),
+deterministic proof-evidence compaction (#7), Phoenix semantic-ID retrieval
+(#8), corpus-only preparation (#9), and DYLAN label-filtered ANN comparison
+(#10) live in:
+- [`mneme-memory-ir-comparison`](changes/mneme-memory-ir-comparison/proposal.md)
+- [`proof-evidence-compaction`](changes/proof-evidence-compaction/proposal.md)
+- [`semantic-id-retrieval`](changes/semantic-id-retrieval/proposal.md)
+- [`corpus-only-preparation`](changes/corpus-only-preparation/proposal.md)
+- [`label-filtered-ann-comparison`](changes/label-filtered-ann-comparison/proposal.md)
 Changes remain active until their acceptance checks have retained evidence. Code
 existence, planned CI, and issue creation do not complete a verification task.
-
-The implementation backlog includes real Mneme and Memory IR adapters and a
-shared comparative suite. Those will use separate changes because they add
-different execution and evidence claims.

@@ -2,6 +2,7 @@
 
 mod json_codec;
 mod render;
+mod render_batch2;
 mod render_core_suites;
 
 use std::collections::BTreeMap;
@@ -15,16 +16,24 @@ use std::process::ExitCode;
 use memory_lab::action_outcome::evaluate_action_outcome;
 use memory_lab::bitemporal::evaluate_bitemporal;
 use memory_lab::compaction::evaluate_compaction;
+use memory_lab::corpus_prep::evaluate_corpus_prep;
 use memory_lab::curator::evaluate_curator;
 use memory_lab::erratum::evaluate_erratum;
+use memory_lab::label_filtered_ann::evaluate_label_filtered_ann;
+use memory_lab::mneme_memory_ir::evaluate_mneme_memory_ir;
+use memory_lab::proof_evidence::evaluate_proof_evidence;
 use memory_lab::retrieval_reader::evaluate_retrieval_reader;
 use memory_lab::run_binding::{evaluate_run_binding_suite, verify_retained_run, RetainedRunInput};
+use memory_lab::semantic_id::evaluate_semantic_id;
 use memory_lab::transcript::evaluate_transcript;
 use memory_lab::{
     action_outcome_adapters, action_outcome_fixture, adapters, bitemporal_adapters,
-    bitemporal_fixture, compaction_adapters, compaction_fixture, curator_adapters, curator_fixture,
-    erratum_adapters, erratum_fixture, evaluate, fixture, retrieval_reader_adapters,
-    retrieval_reader_fixture, Answer, Count, Event, Report, Suite,
+    bitemporal_fixture, compaction_adapters, compaction_fixture, corpus_prep_adapters,
+    corpus_prep_fixture, curator_adapters, curator_fixture, erratum_adapters, erratum_fixture,
+    evaluate, fixture, label_filtered_ann_adapters, label_filtered_ann_fixture,
+    mneme_memory_ir_adapters, mneme_memory_ir_fixture, proof_evidence_adapters,
+    proof_evidence_fixture, retrieval_reader_adapters, retrieval_reader_fixture,
+    semantic_id_adapters, semantic_id_fixture, Answer, Count, Event, Report, Suite,
 };
 
 use crate::json_codec::{
@@ -36,6 +45,14 @@ use crate::render::{
     erratum_inputs_json, erratum_report_json, erratum_summary_markdown, transcript_inputs_json,
     transcript_report_json, transcript_summary_markdown,
 };
+use crate::render_batch2::{
+    corpus_prep_inputs_json, corpus_prep_report_json, corpus_prep_summary_markdown,
+    label_filtered_ann_inputs_json, label_filtered_ann_report_json,
+    label_filtered_ann_summary_markdown, mneme_memory_ir_inputs_json, mneme_memory_ir_report_json,
+    mneme_memory_ir_summary_markdown, proof_evidence_inputs_json, proof_evidence_report_json,
+    proof_evidence_summary_markdown, semantic_id_inputs_json, semantic_id_report_json,
+    semantic_id_summary_markdown,
+};
 use crate::render_core_suites::{
     action_outcome_inputs_json, action_outcome_report_json, action_outcome_summary_markdown,
     compaction_inputs_json, compaction_report_json, compaction_summary_markdown,
@@ -46,7 +63,7 @@ use crate::render_core_suites::{
     single_verification_summary_markdown,
 };
 
-const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines do not execute Mneme or Memory IR.\n";
+const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live Mneme or Memory IR binaries.\n";
 
 enum Command {
     Help,
@@ -60,6 +77,11 @@ enum Command {
     ActionOutcomeBenchmark(PathBuf),
     CompactionBenchmark(PathBuf),
     CuratorBenchmark(PathBuf),
+    MnemeMemoryIrBenchmark(PathBuf),
+    ProofEvidenceBenchmark(PathBuf),
+    SemanticIdBenchmark(PathBuf),
+    CorpusPrepBenchmark(PathBuf),
+    LabelFilteredAnnBenchmark(PathBuf),
 }
 
 fn is_valid_path_arg(arg: &str) -> bool {
@@ -112,6 +134,37 @@ fn parse(args: &[String]) -> Result<Command, String> {
             if command == "curator-benchmark" && flag == "--out" && is_valid_path_arg(path) =>
         {
             Ok(Command::CuratorBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "mneme-memory-ir-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::MnemeMemoryIrBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "proof-evidence-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::ProofEvidenceBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "semantic-id-benchmark" && flag == "--out" && is_valid_path_arg(path) =>
+        {
+            Ok(Command::SemanticIdBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "corpus-prep-benchmark" && flag == "--out" && is_valid_path_arg(path) =>
+        {
+            Ok(Command::CorpusPrepBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "label-filtered-ann-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::LabelFilteredAnnBenchmark(PathBuf::from(path)))
         }
         [command, flag1, val1, flag2, val2] if command == "verify-run-binding" => {
             if flag1 == "--run-dir"
@@ -192,6 +245,11 @@ fn main() -> ExitCode {
         Command::ActionOutcomeBenchmark(path) => action_outcome_benchmark(&path),
         Command::CompactionBenchmark(path) => compaction_benchmark(&path),
         Command::CuratorBenchmark(path) => curator_benchmark(&path),
+        Command::MnemeMemoryIrBenchmark(path) => mneme_memory_ir_benchmark(&path),
+        Command::ProofEvidenceBenchmark(path) => proof_evidence_benchmark(&path),
+        Command::SemanticIdBenchmark(path) => semantic_id_benchmark(&path),
+        Command::CorpusPrepBenchmark(path) => corpus_prep_benchmark(&path),
+        Command::LabelFilteredAnnBenchmark(path) => label_filtered_ann_benchmark(&path),
     };
     match result {
         Ok(summary) => {
@@ -474,6 +532,97 @@ fn curator_benchmark(path: &Path) -> Result<String, String> {
     Ok(summary)
 }
 
+fn mneme_memory_ir_benchmark(path: &Path) -> Result<String, String> {
+    let suite = mneme_memory_ir_fixture::mneme_memory_ir_suite();
+    let report =
+        evaluate_mneme_memory_ir(&suite, mneme_memory_ir_adapters::default_arms(suite.bounds))?;
+    let inputs = mneme_memory_ir_inputs_json(&suite);
+    let results = mneme_memory_ir_report_json(&report);
+    let summary = mneme_memory_ir_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn proof_evidence_benchmark(path: &Path) -> Result<String, String> {
+    let suite = proof_evidence_fixture::proof_evidence_suite();
+    let report = evaluate_proof_evidence(&suite, proof_evidence_adapters::default_arms())?;
+    let inputs = proof_evidence_inputs_json(&suite);
+    let results = proof_evidence_report_json(&report);
+    let summary = proof_evidence_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn semantic_id_benchmark(path: &Path) -> Result<String, String> {
+    let suite = semantic_id_fixture::semantic_id_suite();
+    let report = evaluate_semantic_id(&suite, semantic_id_adapters::default_arms())?;
+    let inputs = semantic_id_inputs_json(&suite);
+    let results = semantic_id_report_json(&report);
+    let summary = semantic_id_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn corpus_prep_benchmark(path: &Path) -> Result<String, String> {
+    let suite = corpus_prep_fixture::corpus_prep_suite();
+    let report = evaluate_corpus_prep(&suite, corpus_prep_adapters::default_arms())?;
+    let inputs = corpus_prep_inputs_json(&suite);
+    let results = corpus_prep_report_json(&report);
+    let summary = corpus_prep_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn label_filtered_ann_benchmark(path: &Path) -> Result<String, String> {
+    let suite = label_filtered_ann_fixture::label_filtered_ann_suite();
+    let report = evaluate_label_filtered_ann(&suite, label_filtered_ann_adapters::default_arms())?;
+    let inputs = label_filtered_ann_inputs_json(&suite);
+    let results = label_filtered_ann_report_json(&report);
+    let summary = label_filtered_ann_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
 fn answer_json(answer: &Answer) -> String {
     let (status, values) = match answer {
         Answer::Unknown => ("unknown", Vec::new()),
@@ -605,6 +754,11 @@ mod tests {
             vec!["action-outcome-benchmark", "--out", "--bad"],
             vec!["compaction-benchmark", "--out", "--bad"],
             vec!["curator-benchmark", "--out", "--bad"],
+            vec!["mneme-memory-ir-benchmark", "--out", "--bad"],
+            vec!["proof-evidence-benchmark", "--out", "--bad"],
+            vec!["semantic-id-benchmark", "--out", "--bad"],
+            vec!["corpus-prep-benchmark", "--out", "--bad"],
+            vec!["label-filtered-ann-benchmark", "--out", "--bad"],
             vec!["validate-adapter-transcript", "--input", "a.json"],
             vec![
                 "validate-adapter-transcript",

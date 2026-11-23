@@ -1,0 +1,12 @@
+{"schema":"memory-lab.corpus-prep-inputs.v1","suite_id":"corpus-prep-v1","repo_id":"mini-ledger-repo","snapshot_revision":"snap-v1-frozen","file_count":6,"prep_budget_ops":200,"budget_grid":[{"max_query_ops":16,"weight_bp":2500},{"max_query_ops":32,"weight_bp":2500},{"max_query_ops":64,"weight_bp":2500},{"max_query_ops":128,"weight_bp":2500}],"queries":[{"query_id":"sb-dev-1-retries","cohort":"studybench_dev_mechanics","has_executable_check":true},
+{"query_id":"sb-dev-2-wal-sync","cohort":"studybench_dev_mechanics","has_executable_check":true},
+{"query_id":"sb-dev-3-lease-ttl","cohort":"studybench_dev_mechanics","has_executable_check":true},
+{"query_id":"sb-dev-4-wal-crc","cohort":"studybench_dev_mechanics","has_executable_check":true},
+{"query_id":"final-1-tombstone-grace","cohort":"lineage_disjoint_final","has_executable_check":true},
+{"query_id":"final-2-atomic-swap","cohort":"lineage_disjoint_final","has_executable_check":true},
+{"query_id":"final-3-shard-hash","cohort":"lineage_disjoint_final","has_executable_check":true},
+{"query_id":"final-4-quorum","cohort":"lineage_disjoint_final","has_executable_check":true},
+{"query_id":"final-5-audit-digest","cohort":"lineage_disjoint_final","has_executable_check":true},
+{"query_id":"final-6-fencing","cohort":"lineage_disjoint_final","has_executable_check":true},
+{"query_id":"regr-1-timeout","cohort":"retention_regression","has_executable_check":true},
+{"query_id":"regr-2-audit-days","cohort":"retention_regression","has_executable_check":true}]}

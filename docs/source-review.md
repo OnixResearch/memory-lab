@@ -44,4 +44,17 @@ The inspected README, library, and gold file blob IDs were respectively
 `d0e1e247915ca0a19811ba841847c22baa3cb32c`.
 
 This review did not build or execute either upstream repository. No upstream
-implementation was copied into the initial Memory Lab seed.
+implementation was copied into Memory Lab.
+
+## Observed commit pins for bounded contract harnesses (#1, #2, #3)
+
+- `OnixResearch/mneme`: inspected HEAD commit `f689b71623809f65f255727e4cf2557fda043a17`
+  (`docs/evaluation-schema.md`, `crates/mneme-eval/src/execution.rs`,
+  `crates/mneme-eval/src/reader.rs`).
+- `OnixResearch/memory-ir`: inspected HEAD commit `5c1ee96c47aa574a4375af07ce91d59aa7d8b70c`
+  (`rust/memory-ir-derived-state-eval/README.md`, `src/lib.rs`, `src/gold.rs`,
+  and maintenance policies `Unplanned`, `Withhold`, `Rebuild`, `RebuildEveryChange`).
+
+Offline contract harnesses in `src/mneme_memory_ir_adapters.rs` pin these exact
+observed revisions while keeping `execution_mode = "bounded_contract_harness"`
+explicitly separate from `executed_native_binary` (`unavailable` offline).

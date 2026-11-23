@@ -1,0 +1,10 @@
+{"schema":"memory-lab.label-filtered-ann-inputs.v1","suite_id":"label-filtered-ann-v1","is_synthetic_scaling_test":true,"mneme_exact_chunk_limit":512,"predeclared_min_crossover_chunks":2048,"initial_chunk_count":48,"churn_mutation_count":16,"top_k":4,"doc_top_k":3,"concurrent_readers":4,"queries":[{"query_id":"aq-1-containment","regime":"selective_containment","target_scope":"prod","predicate":"ALL(rust,security)","phase_is_post_churn":false},
+{"query_id":"aq-2-overlap","regime":"overlap_any","target_scope":"prod","predicate":"ANY(rare-audit,security)","phase_is_post_churn":false},
+{"query_id":"aq-3-equality","regime":"exact_equality","target_scope":"prod","predicate":"EQ(common,tier-a,singleton-only)","phase_is_post_churn":false},
+{"query_id":"aq-4-nested-and-or","regime":"nested_and_or","target_scope":"prod","predicate":"(ALL(common) AND (ALL(rare-audit) OR ALL(tier-a,rust)))","phase_is_post_churn":false},
+{"query_id":"aq-5-absent-label","regime":"absent_label","target_scope":"prod","predicate":"ALL(nonexistent-label-zzz)","phase_is_post_churn":false},
+{"query_id":"aq-6-fewer-than-k","regime":"fewer_than_k","target_scope":"prod","predicate":"ALL(singleton-only)","phase_is_post_churn":false},
+{"query_id":"aq-7-empty-wrong-scope","regime":"empty_eligible_set","target_scope":"staging","predicate":"ALL(common)","phase_is_post_churn":false},
+{"query_id":"aq-8-skewed-overlapping","regime":"skewed_overlapping","target_scope":"prod","predicate":"ALL(common,tier-a)","phase_is_post_churn":false},
+{"query_id":"aq-9-post-churn-new-label","regime":"post_churn_new_label","target_scope":"prod","predicate":"ALL(churn-new-x,churn-new-y)","phase_is_post_churn":true},
+{"query_id":"aq-10-post-churn-containment","regime":"selective_containment","target_scope":"prod","predicate":"ALL(rust,security)","phase_is_post_churn":true}]}

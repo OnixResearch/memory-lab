@@ -1,0 +1,6 @@
+{"schema":"memory-lab.semantic-id-inputs.v1","suite_id":"semantic-id-retrieval-v1","encoder_revision":"frozen-fixed-point-enc.v1","eligibility_generation":3,"top_k":2,"shortlist_k":4,"context_budget_bytes":512,"dev_train_vector_count":8,"corpus_size":10,"queries":[{"query_id":"sq-1-correction-db","family":"development","topic_hint":"primary_db","target_scope":"prod","has_query_vector":true},
+{"query_id":"sq-2-collision-ttl","family":"selection","topic_hint":"cache_ttl","target_scope":"prod","has_query_vector":true},
+{"query_id":"sq-3-withdrawn-abstain","family":"final","topic_hint":"legacy_token","target_scope":"prod","has_query_vector":true},
+{"query_id":"sq-4-scope-narrowing","family":"final","topic_hint":"alert_route","target_scope":"prod","has_query_vector":true},
+{"query_id":"sq-5-shared-source-copies","family":"final","topic_hint":"retention_days","target_scope":"prod","has_query_vector":true},
+{"query_id":"sq-6-missing-query-vec","family":"final","topic_hint":"fallback_owner","target_scope":"prod","has_query_vector":false}]}

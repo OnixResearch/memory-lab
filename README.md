@@ -26,12 +26,15 @@ checkpoint: a changing city, an unaffected color, and a missing fact.
 | Remembered actions vs persistent-world outcomes (`action-outcome-v1`, #6) | Implemented: independent world-state verifier distinguishing intended, attempted, and completed effects, fresh episode isolation, zero-mutation resume-context export, and 5 isolated arms |
 | Compaction regimes comparison (`compaction-regimes-v1`, #15) | Implemented: matched-budget comparison of full-history, single-action semantic reset, lossy reset negative control, periodic threshold compaction, and unavailable model compactor with decoupled retrieval/reader metrics |
 | Opt-in flag-and-curator vs direct working-agent writes (`flag-curator-vs-direct-write-v1`, #18) | Implemented: opt-in suite comparing direct-write overwrite, direct-write append, flag-and-curator cadence reconciliation, and unavailable model curator across corrections, retractions, unaffected/missing facts, and multi-writer disagreements |
+| Pinned Mneme & Memory IR adapter boundaries and matched comparison (`mneme-memory-ir-comparison-v1`, #1, #2, #3) | Implemented (bounded contract harnesses pinned to `OnixResearch/mneme@f689b71623809f65f255727e4cf2557fda043a17` and `OnixResearch/memory-ir@5c1ee96c47aa574a4375af07ce91d59aa7d8b70c`, distinct Memory IR maintenance policies, Mneme #20 decision-impact slice, and explicitly unavailable live native binary arm) |
+| Deterministic proof-evidence compaction (`proof-evidence-compaction-v1`, #7) | Implemented: full-history, tail truncation, pairwise 512-byte generated-summary prose (UniiChat/OptMem profile), deterministic structured tool-evidence compactor, declarative typed programmable-context selector (ModHarness-RL profile), and unavailable Stage-2 model arm |
+| Phoenix semantic-ID retrieval comparison (`semantic-id-retrieval-v1`, #8) | Implemented: development-frozen residual K-means semantic-ID discovery + exact reranking vs lexical and exact vector controls, collision non-aliasing, eligibility rechecks, codebook invalidation, and full index storage accounting |
+| Corpus-only preparation comparison (`corpus-prep-v1`, #9) | Implemented: strict two-phase corpus-only study preparation (zero downstream question visibility, SHA-256 frozen artifacts), preregistered inference-budget expertise curves, failed-prep cost accounting, amortized break-even analysis, and separate executable vs rubric-judge verification |
+| DYLAN label-filtered ANN comparison (`label-filtered-ann-v1`, #10) | Implemented: Mneme 512-chunk `NO-GO` feasibility gate, separate synthetic scaling test comparing exact f64 cosine, exact f32 normalized squared-L2, filtered HNSW, DYLAN frequency-ordered label-filtered ANN harness, churn/tombstones, serial-access contention, non-exhaustive ANN absence tagging, and unavailable upstream C++ binary arm |
 | Bounded adapter transcript contract (`memory-lab.adapter-transcript.v1`) | Implemented: strict bounded JSON validation and qualification gates against the independent erratum oracle |
 | Per-query results and exact metric counts | Written to a new output directory |
-| Live Mneme adapter execution | Planned; contract implemented, no live Mneme comparison is claimed |
-| Memory IR adapter | Planned; no Memory IR comparison is claimed |
-| Model reader, semantic retrieval, derived-state reasoning | Planned research extensions |
-| Physical timing, memory, storage, or energy measurements | Not produced by the seed |
+| Live Mneme & Memory IR native binary execution | Explicitly separated as `executed_native_binary` (`unavailable` offline); bounded contract harnesses do not claim live native binary execution |
+| Physical timing, memory, storage, or energy measurements | Not produced by offline deterministic harnesses (explicitly marked `unavailable`) |
 
 The seed checks experimental plumbing and detects a known incorrect baseline.
 It does not establish which real memory system is best, extraction quality,
@@ -55,6 +58,11 @@ cargo run --locked -- retrieval-reader-benchmark --out runs/retrieval-reader-bas
 cargo run --locked -- action-outcome-benchmark --out runs/action-outcome-baseline
 cargo run --locked -- compaction-benchmark --out runs/compaction-baseline
 cargo run --locked -- curator-benchmark --out runs/curator-baseline
+cargo run --locked -- mneme-memory-ir-benchmark --out runs/mneme-memory-ir-baseline
+cargo run --locked -- proof-evidence-benchmark --out runs/proof-evidence-baseline
+cargo run --locked -- semantic-id-benchmark --out runs/semantic-id-baseline
+cargo run --locked -- corpus-prep-benchmark --out runs/corpus-prep-baseline
+cargo run --locked -- label-filtered-ann-benchmark --out runs/label-filtered-ann-baseline
 ```
 
 The output directory must not exist. A successful command creates
@@ -105,11 +113,15 @@ source/artifact manifests. Additional retained deterministic evidence covers
 [retrieval vs reader separation (#4)](evidence/retrieval-reader-separation/README.md),
 [action-outcome verification (#6)](evidence/action-outcome-verification/README.md),
 [compaction regimes comparison (#15)](evidence/compaction-regimes-comparison/README.md),
-and [flag-and-curator comparison (#18)](evidence/flag-and-curator-comparison/README.md).
-These are synthetic controls; real backend
-executions are tracked in
-[#1](https://github.com/OnixResearch/memory-lab/issues/1) and
-[#2](https://github.com/OnixResearch/memory-lab/issues/2).
+[flag-and-curator comparison (#18)](evidence/flag-and-curator-comparison/README.md),
+[pinned Mneme & Memory IR comparison (#1, #2, #3)](evidence/mneme-memory-ir-comparison/README.md),
+[proof-evidence compaction (#7)](evidence/proof-evidence-compaction/README.md),
+[Phoenix semantic-ID retrieval (#8)](evidence/semantic-id-retrieval/README.md),
+[corpus-only preparation (#9)](evidence/corpus-only-preparation/README.md),
+and [DYLAN label-filtered ANN comparison (#10)](evidence/label-filtered-ann-comparison/README.md).
+These offline runs retain deterministic synthetic controls and bounded contract
+harnesses; live private upstream binary execution remains explicitly separated
+as `executed_native_binary` (`unavailable` in offline seed runs).
 
 The seed's report identifies its schema, suite, baseline, and every observation.
 Its metric counts are deterministic. The suite is authored development material,
