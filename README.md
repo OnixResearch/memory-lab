@@ -31,9 +31,14 @@ checkpoint: a changing city, an unaffected color, and a missing fact.
 | Phoenix semantic-ID retrieval comparison (`semantic-id-retrieval-v1`, #8) | Implemented: development-frozen residual K-means semantic-ID discovery + exact reranking vs lexical and exact vector controls, collision non-aliasing, eligibility rechecks, codebook invalidation, and full index storage accounting |
 | Corpus-only preparation comparison (`corpus-prep-v1`, #9) | Implemented: strict two-phase corpus-only study preparation (zero downstream question visibility, SHA-256 frozen artifacts), preregistered inference-budget expertise curves, failed-prep cost accounting, amortized break-even analysis, and separate executable vs rubric-judge verification |
 | DYLAN label-filtered ANN comparison (`label-filtered-ann-v1`, #10) | Implemented: Mneme 512-chunk `NO-GO` feasibility gate, separate synthetic scaling test comparing exact f64 cosine, exact f32 normalized squared-L2, filtered HNSW, DYLAN frequency-ordered label-filtered ANN harness, churn/tombstones, serial-access contention, non-exhaustive ANN absence tagging, and unavailable upstream C++ binary arm |
+| Pinned Graphiti temporal-graph adapter & Relate backend swap (`graphiti-adapter-comparison-v1`, #11) | Implemented: bounded contract harnesses pinned to `getzep/graphiti@869c1b279e01a2767a464581e1cb657ce0e39271` and `relatedb/relate@9de05355381878cfe01b64802342a64b942baf7b` (v1.1.1), 8-dimension capability matrix, unpatched Relate per-statement compatibility screening, Neo4j-vs-Relate observation diff, conflict-invalidation mismatch preservation, non-authorization `group_id` guard, stage costs, and unavailable live Neo4j/Relate runtime arms |
+| Pinned Memento case-bank adapter (`memento-casebank-comparison-v1`, #13) | Implemented: opt-in default-off bounded contract harness pinned to `Agent-on-the-Fly/Memento@42fbbcac63dd58ed6856c0761357345a58e4f032` (`memory/np_memory.py#L65`), non-parametric similarity retrieval exposing withdrawn-claim resurfacing after post-write corrections, explicitly deferred parametric Q-function arm, synthetic controls, and unavailable live Python runtime arm |
+| Meta RAM Self-Improving Memory attribution (`meta-ram-comparison-v1`, #14) | Implemented: disjoint development/selection/final splits with factorized 2x2 harness-vs-distilled attribution decomposition (`harness_only`, `distilled_only`, `combined`, `interaction`), discover/demonstrate/distill phase cost accounting, `OnixResearch/rsi-lab#104` training boundary, and unavailable live distilled-weights arm |
+| Pinned Memorilla learned-memory-token adapter (`memorilla-adapter-comparison-v1`, #16) | Implemented: bounded contract harnesses referencing `snap-stanford/memorilla` and `memorilla/Memorilla-Qwen3-8B` (`arXiv:2610.21375`), strict `#9` two-phase question-blind corpus-only prep SHA-256 digests, static-token vs re-encode-on-change staleness/cost/break-even comparison, capability honesty, and unavailable live GPU runtime arm |
+| Pinned Cognee Postgres/pgvector adapter (`cognee-adapter-comparison-v1`, #17) | Implemented: bounded contract harnesses pinned to `topoteretes/cognee@1961133d0c68b450fe8e71941a756371e94f7c04` (`postgres_demo/adapter.py`, `PGVectorAdapter.py`, `RDFLibOntologyResolver.py`), no-ontology vs user-supplied RDF ontology conditions, explicit `required_non_postgres_graph_store`/`required_hosted_model` flags, lab-oracle authority excluding upstream BEAM/LoCoMo rubrics, retry/failure stage accounting, and unavailable live runtime arm |
 | Bounded adapter transcript contract (`memory-lab.adapter-transcript.v1`) | Implemented: strict bounded JSON validation and qualification gates against the independent erratum oracle |
 | Per-query results and exact metric counts | Written to a new output directory |
-| Live Mneme & Memory IR native binary execution | Explicitly separated as `executed_native_binary` (`unavailable` offline); bounded contract harnesses do not claim live native binary execution |
+| Live external native binary, database, Python, and model-weight execution | Explicitly separated as `executed_native_binary` / `unavailable_external_runtime` (`unavailable` offline); bounded contract harnesses do not claim live external runtime execution |
 | Physical timing, memory, storage, or energy measurements | Not produced by offline deterministic harnesses (explicitly marked `unavailable`) |
 
 The seed checks experimental plumbing and detects a known incorrect baseline.
@@ -63,6 +68,11 @@ cargo run --locked -- proof-evidence-benchmark --out runs/proof-evidence-baselin
 cargo run --locked -- semantic-id-benchmark --out runs/semantic-id-baseline
 cargo run --locked -- corpus-prep-benchmark --out runs/corpus-prep-baseline
 cargo run --locked -- label-filtered-ann-benchmark --out runs/label-filtered-ann-baseline
+cargo run --locked -- graphiti-adapter-benchmark --out runs/graphiti-adapter-baseline
+cargo run --locked -- memento-casebank-benchmark --out runs/memento-casebank-baseline
+cargo run --locked -- meta-ram-benchmark --out runs/meta-ram-baseline
+cargo run --locked -- memorilla-adapter-benchmark --out runs/memorilla-adapter-baseline
+cargo run --locked -- cognee-adapter-benchmark --out runs/cognee-adapter-baseline
 ```
 
 The output directory must not exist. A successful command creates
@@ -118,10 +128,16 @@ source/artifact manifests. Additional retained deterministic evidence covers
 [proof-evidence compaction (#7)](evidence/proof-evidence-compaction/README.md),
 [Phoenix semantic-ID retrieval (#8)](evidence/semantic-id-retrieval/README.md),
 [corpus-only preparation (#9)](evidence/corpus-only-preparation/README.md),
-and [DYLAN label-filtered ANN comparison (#10)](evidence/label-filtered-ann-comparison/README.md).
+[DYLAN label-filtered ANN comparison (#10)](evidence/label-filtered-ann-comparison/README.md),
+[pinned Graphiti & Relate comparison (#11)](evidence/graphiti-adapter-comparison/README.md),
+[pinned Memento case-bank comparison (#13)](evidence/memento-casebank-comparison/README.md),
+[Meta RAM Self-Improving Memory attribution (#14)](evidence/meta-ram-comparison/README.md),
+[pinned Memorilla learned-memory-token comparison (#16)](evidence/memorilla-adapter-comparison/README.md),
+and [pinned Cognee Postgres/pgvector comparison (#17)](evidence/cognee-adapter-comparison/README.md).
 These offline runs retain deterministic synthetic controls and bounded contract
-harnesses; live private upstream binary execution remains explicitly separated
-as `executed_native_binary` (`unavailable` in offline seed runs).
+harnesses; live external native binaries, database servers, Python adapters,
+and model checkpoints remain explicitly separated as `executed_native_binary` or
+`unavailable_external_runtime` (`unavailable` in offline seed runs).
 
 The seed's report identifies its schema, suite, baseline, and every observation.
 Its metric counts are deterministic. The suite is authored development material,

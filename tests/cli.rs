@@ -585,3 +585,79 @@ fn batch2_benchmarks_are_2run_byte_identical_empty_complete_no_home_leak_and_no_
         fs::remove_dir_all(run2).unwrap();
     }
 }
+
+#[test]
+fn batch3_benchmarks_are_2run_byte_identical_empty_complete_no_home_leak_and_no_overwrite() {
+    let commands = [
+        (
+            "graphiti-adapter-benchmark",
+            "\"schema\":\"memory-lab.graphiti-adapter-report.v1\"",
+            "\"suite_id\":\"graphiti-adapter-comparison-v1\"",
+        ),
+        (
+            "memento-casebank-benchmark",
+            "\"schema\":\"memory-lab.memento-casebank-report.v1\"",
+            "\"suite_id\":\"memento-casebank-comparison-v1\"",
+        ),
+        (
+            "meta-ram-benchmark",
+            "\"schema\":\"memory-lab.meta-ram-report.v1\"",
+            "\"suite_id\":\"meta-ram-comparison-v1\"",
+        ),
+        (
+            "memorilla-adapter-benchmark",
+            "\"schema\":\"memory-lab.memorilla-adapter-report.v1\"",
+            "\"suite_id\":\"memorilla-adapter-comparison-v1\"",
+        ),
+        (
+            "cognee-adapter-benchmark",
+            "\"schema\":\"memory-lab.cognee-adapter-report.v1\"",
+            "\"suite_id\":\"cognee-adapter-comparison-v1\"",
+        ),
+    ];
+
+    for (subcmd, expected_schema, expected_suite) in commands {
+        let run1 = fresh_path();
+        let run2 = fresh_path();
+        for dir in [&run1, &run2] {
+            let out = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+                .args([subcmd, "--out"])
+                .arg(dir)
+                .output()
+                .unwrap();
+            assert!(
+                out.status.success(),
+                "{subcmd} failed: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
+
+        for name in ["inputs.json", "results.json", "summary.md", "COMPLETE"] {
+            let b1 = fs::read(run1.join(name)).unwrap();
+            let b2 = fs::read(run2.join(name)).unwrap();
+            assert_eq!(b1, b2, "{subcmd} mismatch in {name}");
+            assert!(
+                !String::from_utf8_lossy(&b1).contains("/home/"),
+                "{subcmd} {name} leaked /home/ path"
+            );
+        }
+        assert!(fs::read(run1.join("COMPLETE")).unwrap().is_empty());
+
+        let results = fs::read_to_string(run1.join("results.json")).unwrap();
+        assert!(results.contains(expected_schema), "{subcmd} missing schema");
+        assert!(results.contains(expected_suite), "{subcmd} missing suite");
+
+        let overwrite = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+            .args([subcmd, "--out"])
+            .arg(&run1)
+            .output()
+            .unwrap();
+        assert!(
+            !overwrite.status.success(),
+            "{subcmd} overwrote existing dir"
+        );
+
+        fs::remove_dir_all(run1).unwrap();
+        fs::remove_dir_all(run2).unwrap();
+    }
+}

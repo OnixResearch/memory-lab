@@ -30,5 +30,11 @@ deterministic proof-evidence compaction (#7), Phoenix semantic-ID retrieval
 - [`semantic-id-retrieval`](changes/semantic-id-retrieval/proposal.md)
 - [`corpus-only-preparation`](changes/corpus-only-preparation/proposal.md)
 - [`label-filtered-ann-comparison`](changes/label-filtered-ann-comparison/proposal.md)
+The pinned external-adapter and learned/self-improving memory comparison contracts for Graphiti + Relate (#11), Memento case-bank (#13), Meta RAM Self-Improving Memory (#14), Memorilla learned memory tokens (#16), and Cognee Postgres/pgvector (#17) live in:
+- [`graphiti-adapter-comparison`](changes/graphiti-adapter-comparison/proposal.md)
+- [`memento-casebank-comparison`](changes/memento-casebank-comparison/proposal.md)
+- [`meta-ram-comparison`](changes/meta-ram-comparison/proposal.md)
+- [`memorilla-adapter-comparison`](changes/memorilla-adapter-comparison/proposal.md)
+- [`cognee-adapter-comparison`](changes/cognee-adapter-comparison/proposal.md)
 Changes remain active until their acceptance checks have retained evidence. Code
 existence, planned CI, and issue creation do not complete a verification task.

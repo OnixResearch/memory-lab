@@ -3,6 +3,7 @@
 mod json_codec;
 mod render;
 mod render_batch2;
+mod render_batch3;
 mod render_core_suites;
 
 use std::collections::BTreeMap;
@@ -15,11 +16,16 @@ use std::process::ExitCode;
 
 use memory_lab::action_outcome::evaluate_action_outcome;
 use memory_lab::bitemporal::evaluate_bitemporal;
+use memory_lab::cognee_adapter::evaluate_cognee;
 use memory_lab::compaction::evaluate_compaction;
 use memory_lab::corpus_prep::evaluate_corpus_prep;
 use memory_lab::curator::evaluate_curator;
 use memory_lab::erratum::evaluate_erratum;
+use memory_lab::graphiti_adapter::evaluate_graphiti;
 use memory_lab::label_filtered_ann::evaluate_label_filtered_ann;
+use memory_lab::memento_casebank::evaluate_memento;
+use memory_lab::memorilla_adapter::evaluate_memorilla;
+use memory_lab::meta_ram::evaluate_meta_ram;
 use memory_lab::mneme_memory_ir::evaluate_mneme_memory_ir;
 use memory_lab::proof_evidence::evaluate_proof_evidence;
 use memory_lab::retrieval_reader::evaluate_retrieval_reader;
@@ -28,9 +34,12 @@ use memory_lab::semantic_id::evaluate_semantic_id;
 use memory_lab::transcript::evaluate_transcript;
 use memory_lab::{
     action_outcome_adapters, action_outcome_fixture, adapters, bitemporal_adapters,
-    bitemporal_fixture, compaction_adapters, compaction_fixture, corpus_prep_adapters,
-    corpus_prep_fixture, curator_adapters, curator_fixture, erratum_adapters, erratum_fixture,
-    evaluate, fixture, label_filtered_ann_adapters, label_filtered_ann_fixture,
+    bitemporal_fixture, cognee_adapter_adapters, cognee_adapter_fixture, compaction_adapters,
+    compaction_fixture, corpus_prep_adapters, corpus_prep_fixture, curator_adapters,
+    curator_fixture, erratum_adapters, erratum_fixture, evaluate, fixture,
+    graphiti_adapter_adapters, graphiti_adapter_fixture, label_filtered_ann_adapters,
+    label_filtered_ann_fixture, memento_casebank_adapters, memento_casebank_fixture,
+    memorilla_adapter_adapters, memorilla_adapter_fixture, meta_ram_adapters, meta_ram_fixture,
     mneme_memory_ir_adapters, mneme_memory_ir_fixture, proof_evidence_adapters,
     proof_evidence_fixture, retrieval_reader_adapters, retrieval_reader_fixture,
     semantic_id_adapters, semantic_id_fixture, Answer, Count, Event, Report, Suite,
@@ -53,6 +62,13 @@ use crate::render_batch2::{
     proof_evidence_summary_markdown, semantic_id_inputs_json, semantic_id_report_json,
     semantic_id_summary_markdown,
 };
+use crate::render_batch3::{
+    cognee_inputs_json, cognee_report_json, cognee_summary_markdown, graphiti_inputs_json,
+    graphiti_report_json, graphiti_summary_markdown, memento_inputs_json, memento_report_json,
+    memento_summary_markdown, memorilla_inputs_json, memorilla_report_json,
+    memorilla_summary_markdown, meta_ram_inputs_json, meta_ram_report_json,
+    meta_ram_summary_markdown,
+};
 use crate::render_core_suites::{
     action_outcome_inputs_json, action_outcome_report_json, action_outcome_summary_markdown,
     compaction_inputs_json, compaction_report_json, compaction_summary_markdown,
@@ -63,7 +79,7 @@ use crate::render_core_suites::{
     single_verification_summary_markdown,
 };
 
-const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live Mneme or Memory IR binaries.\n";
+const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
 
 enum Command {
     Help,
@@ -82,6 +98,11 @@ enum Command {
     SemanticIdBenchmark(PathBuf),
     CorpusPrepBenchmark(PathBuf),
     LabelFilteredAnnBenchmark(PathBuf),
+    GraphitiAdapterBenchmark(PathBuf),
+    MementoCasebankBenchmark(PathBuf),
+    MetaRamBenchmark(PathBuf),
+    MemorillaAdapterBenchmark(PathBuf),
+    CogneeAdapterBenchmark(PathBuf),
 }
 
 fn is_valid_path_arg(arg: &str) -> bool {
@@ -165,6 +186,39 @@ fn parse(args: &[String]) -> Result<Command, String> {
                 && is_valid_path_arg(path) =>
         {
             Ok(Command::LabelFilteredAnnBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "graphiti-adapter-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::GraphitiAdapterBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "memento-casebank-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::MementoCasebankBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "meta-ram-benchmark" && flag == "--out" && is_valid_path_arg(path) =>
+        {
+            Ok(Command::MetaRamBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "memorilla-adapter-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::MemorillaAdapterBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "cognee-adapter-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::CogneeAdapterBenchmark(PathBuf::from(path)))
         }
         [command, flag1, val1, flag2, val2] if command == "verify-run-binding" => {
             if flag1 == "--run-dir"
@@ -250,6 +304,11 @@ fn main() -> ExitCode {
         Command::SemanticIdBenchmark(path) => semantic_id_benchmark(&path),
         Command::CorpusPrepBenchmark(path) => corpus_prep_benchmark(&path),
         Command::LabelFilteredAnnBenchmark(path) => label_filtered_ann_benchmark(&path),
+        Command::GraphitiAdapterBenchmark(path) => graphiti_adapter_benchmark(&path),
+        Command::MementoCasebankBenchmark(path) => memento_casebank_benchmark(&path),
+        Command::MetaRamBenchmark(path) => meta_ram_benchmark(&path),
+        Command::MemorillaAdapterBenchmark(path) => memorilla_adapter_benchmark(&path),
+        Command::CogneeAdapterBenchmark(path) => cognee_adapter_benchmark(&path),
     };
     match result {
         Ok(summary) => {
@@ -623,6 +682,102 @@ fn label_filtered_ann_benchmark(path: &Path) -> Result<String, String> {
     Ok(summary)
 }
 
+fn graphiti_adapter_benchmark(path: &Path) -> Result<String, String> {
+    let suite = graphiti_adapter_fixture::graphiti_adapter_suite();
+    let report = evaluate_graphiti(&suite, graphiti_adapter_adapters::default_arms())?;
+    let inputs = graphiti_inputs_json(&suite);
+    let results = graphiti_report_json(&report);
+    let summary = graphiti_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn memento_casebank_benchmark(path: &Path) -> Result<String, String> {
+    let suite = memento_casebank_fixture::memento_casebank_suite();
+    let report = evaluate_memento(&suite, memento_casebank_adapters::default_arms())?;
+    let inputs = memento_inputs_json(&suite);
+    let results = memento_report_json(&report);
+    let summary = memento_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn meta_ram_benchmark(path: &Path) -> Result<String, String> {
+    let suite = meta_ram_fixture::meta_ram_suite();
+    let report = evaluate_meta_ram(&suite, meta_ram_adapters::default_arms())?;
+    let inputs = meta_ram_inputs_json(&suite);
+    let results = meta_ram_report_json(&report);
+    let summary = meta_ram_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn memorilla_adapter_benchmark(path: &Path) -> Result<String, String> {
+    let suite = memorilla_adapter_fixture::memorilla_adapter_suite();
+    let report = evaluate_memorilla(
+        &suite,
+        memorilla_adapter_adapters::default_arms(suite.memory_token_slots),
+    )?;
+    let inputs = memorilla_inputs_json(&suite);
+    let results = memorilla_report_json(&report);
+    let summary = memorilla_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn cognee_adapter_benchmark(path: &Path) -> Result<String, String> {
+    let suite = cognee_adapter_fixture::cognee_adapter_suite();
+    let report = evaluate_cognee(
+        &suite,
+        cognee_adapter_adapters::default_arms(&suite.rdf_ontology_aliases),
+    )?;
+    let inputs = cognee_inputs_json(&suite);
+    let results = cognee_report_json(&report);
+    let summary = cognee_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
 fn answer_json(answer: &Answer) -> String {
     let (status, values) = match answer {
         Answer::Unknown => ("unknown", Vec::new()),
@@ -759,6 +914,11 @@ mod tests {
             vec!["semantic-id-benchmark", "--out", "--bad"],
             vec!["corpus-prep-benchmark", "--out", "--bad"],
             vec!["label-filtered-ann-benchmark", "--out", "--bad"],
+            vec!["graphiti-adapter-benchmark", "--out", "--bad"],
+            vec!["memento-casebank-benchmark", "--out", "--bad"],
+            vec!["meta-ram-benchmark", "--out", "--bad"],
+            vec!["memorilla-adapter-benchmark", "--out", "--bad"],
+            vec!["cognee-adapter-benchmark", "--out", "--bad"],
             vec!["validate-adapter-transcript", "--input", "a.json"],
             vec![
                 "validate-adapter-transcript",

@@ -58,3 +58,32 @@ implementation was copied into Memory Lab.
 Offline contract harnesses in `src/mneme_memory_ir_adapters.rs` pin these exact
 observed revisions while keeping `execution_mode = "bounded_contract_harness"`
 explicitly separate from `executed_native_binary` (`unavailable` offline).
+
+## Observed commit pins & references for external-adapter contracts (#11, #13, #14, #16, #17)
+
+- `getzep/graphiti`: inspected commit `869c1b279e01a2767a464581e1cb657ce0e39271`
+  (`graphiti_core/edges.py`, `graphiti_core/models/edges/edge_db_queries.py`,
+  `graphiti_core/driver/neo4j_driver.py`, `graphiti_core/graph_queries.py`;
+  motivating paper `arXiv:2501.13956` unverified).
+- `relatedb/relate`: inspected commit `9de05355381878cfe01b64802342a64b942baf7b`
+  (version `1.1.1`; `README.md`, `docs/limitations.md`,
+  `docs/adr/0578-fulltext-fuzzy-and-boost.md`).
+- `Agent-on-the-Fly/Memento`: inspected commit
+  `42fbbcac63dd58ed6856c0761357345a58e4f032` (`memory/np_memory.py#L65`;
+  motivating paper `arXiv:2508.16153` unverified).
+- `facebookresearch/RAM`: unpinned upstream proposal reference
+  (`https://facebookresearch.github.io/RAM/blogs/self_improving_memory`,
+  `https://github.com/facebookresearch/RAM`, paired with `OnixResearch/rsi-lab#104`;
+  no commit SHA fabricated).
+- `snap-stanford/memorilla` & `huggingface.co/memorilla/Memorilla-Qwen3-8B`:
+  upstream repository and checkpoint references (`arXiv:2610.21375`; no commit
+  SHA fabricated).
+- `topoteretes/cognee`: inspected commit `1961133d0c68b450fe8e71941a756371e94f7c04`
+  (`cognee/infrastructure/databases/graph/postgres_demo/adapter.py`,
+  `cognee/infrastructure/databases/vector/pgvector/PGVectorAdapter.py`,
+  `cognee/modules/ontology/rdf_xml/RDFLibOntologyResolver.py`,
+  `cognee/eval_framework/beam/eval/metrics/beam_rubric.py`).
+
+All offline contract harnesses keep `execution_mode = "bounded_contract_harness"`
+strictly separate from `unavailable_external_runtime` (`unavailable` offline)
+and never fabricate live external runtime execution or physical telemetry.
