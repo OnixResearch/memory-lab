@@ -1,0 +1,24 @@
+{
+  "schema": "memory-lab.adapter-transcript.v1",
+  "suite_id": "rsi-parity-erratum-v1",
+  "adapter": {
+    "name": "mneme-adapter-unexecuted",
+    "backend": "mneme",
+    "adapter_revision": "unexecuted-contract-check",
+    "backend_revision": "unexecuted-contract-check",
+    "availability": "unavailable",
+    "availability_reason": "live mneme execution not performed in synthetic qualification check",
+    "capabilities": [
+      "assertion-retraction",
+      "erratum-status",
+      "transitive-lineage",
+      "supersession"
+    ],
+    "bounds": {
+      "max_items": 256,
+      "max_context_bytes": 65536,
+      "max_time_ms": 5000
+    }
+  },
+  "responses": []
+}

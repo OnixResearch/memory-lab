@@ -19,8 +19,10 @@ checkpoint: a changing city, an unaffected color, and a missing fact.
 | Independent event-replay oracle | Implemented for the seed's assertion/retraction semantics |
 | `latest-assertion` synthetic baseline | Deliberate negative control; ignores retractions and conflicts |
 | `active-records` synthetic baseline | Stateful baseline that retains active assertions |
+| RSI parity-bug erratum suite (`rsi-parity-erratum-v1`) | Implemented: 14 pre-`89d562c7` runs, 9 derived verdicts, transitive retraction, post-fix supersession, and 3 synthetic baselines |
+| Bounded adapter transcript contract (`memory-lab.adapter-transcript.v1`) | Implemented: strict bounded JSON validation and qualification gates against the independent erratum oracle |
 | Per-query results and exact metric counts | Written to a new output directory |
-| Mneme adapter | Planned; no Mneme comparison is claimed |
+| Live Mneme adapter execution | Planned; contract implemented, no live Mneme comparison is claimed |
 | Memory IR adapter | Planned; no Memory IR comparison is claimed |
 | Model reader, semantic retrieval, derived-state reasoning | Planned research extensions |
 | Physical timing, memory, storage, or energy measurements | Not produced by the seed |
@@ -38,6 +40,8 @@ nix develop
 cargo test --locked
 mkdir -p runs
 cargo run --locked -- benchmark --out runs/first-baseline
+cargo run --locked -- rsi-erratum-benchmark --out runs/rsi-erratum-baseline
+cargo run --locked -- validate-adapter-transcript --input TRANSCRIPT.json --out runs/adapter-qualification
 ```
 
 The output directory must not exist. A successful command creates
@@ -75,8 +79,13 @@ the [roadmap](docs/roadmap.md) states what remains to implement.
 
 The [bootstrap evidence](evidence/bootstrap/README.md) retains the first local
 run, all nine passing tests, formatting/Clippy checks, and SHA-256 identities of
-the exact tested source. These are synthetic controls; the real adapters are
-tracked in [#1](https://github.com/OnixResearch/memory-lab/issues/1) and
+the exact tested source. The
+[RSI parity-bug erratum evidence](evidence/rsi-parity-erratum-retraction/README.md)
+retains deterministic local outputs for `rsi-erratum-benchmark`, synthetic
+`memory-lab.adapter-transcript.v1` qualification controls, 2-run byte-identical
+determinism checks, and SHA-256 source/artifact manifests. These are synthetic
+controls; real backend executions are tracked in
+[#1](https://github.com/OnixResearch/memory-lab/issues/1) and
 [#2](https://github.com/OnixResearch/memory-lab/issues/2).
 
 The seed's report identifies its schema, suite, baseline, and every observation.

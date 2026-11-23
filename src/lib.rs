@@ -3,8 +3,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 pub mod adapters;
+pub mod erratum;
+pub mod erratum_adapters;
+pub mod erratum_fixture;
+mod erratum_oracle;
 pub mod fixture;
 mod oracle;
+pub mod transcript;
 
 /// An assertion has an immutable identity. Corrections retract an old identity
 /// and assert a new one; assertion identities cannot be reused.

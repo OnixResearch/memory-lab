@@ -1,33 +1,81 @@
 //! Imperative shell: argument handling, serialization, and filesystem effects.
 
+mod json_codec;
+mod render;
+
 use std::env;
 use std::fmt::Write as FmtWrite;
-use std::fs::{self, OpenOptions};
-use std::io::Write as IoWrite;
+use std::fs::{self, File, OpenOptions};
+use std::io::{Read as IoRead, Write as IoWrite};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use memory_lab::{adapters, evaluate, fixture, Answer, Count, Event, Report, Suite};
+use memory_lab::erratum::evaluate_erratum;
+use memory_lab::transcript::evaluate_transcript;
+use memory_lab::{
+    adapters, erratum_adapters, erratum_fixture, evaluate, fixture, Answer, Count, Event, Report,
+    Suite,
+};
 
-const HELP: &str = "Memory Lab: synthetic correction/retraction comparison\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nRuns two synthetic baselines. Mneme and Memory IR adapters are not included.\n";
+use crate::json_codec::{parse_adapter_transcript, quoted, MAX_TRANSCRIPT_BYTES};
+use crate::render::{
+    erratum_inputs_json, erratum_report_json, erratum_summary_markdown, transcript_inputs_json,
+    transcript_report_json, transcript_summary_markdown,
+};
+
+const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines do not execute Mneme or Memory IR.\n";
 
 enum Command {
     Help,
     Benchmark(PathBuf),
+    RsiErratumBenchmark(PathBuf),
+    ValidateAdapterTranscript { input: PathBuf, out: PathBuf },
+}
+
+fn is_valid_path_arg(arg: &str) -> bool {
+    !arg.is_empty() && !arg.starts_with('-')
 }
 
 fn parse(args: &[String]) -> Result<Command, String> {
     match args {
         [arg] if arg == "--help" || arg == "-h" => Ok(Command::Help),
         [command, flag, path]
-            if command == "benchmark"
-                && flag == "--out"
-                && !path.is_empty()
-                && !path.starts_with('-') =>
+            if command == "benchmark" && flag == "--out" && is_valid_path_arg(path) =>
         {
             Ok(Command::Benchmark(PathBuf::from(path)))
         }
-        _ => Err("expected `benchmark --out NEW_DIRECTORY` or `--help`".into()),
+        [command, flag, path]
+            if command == "rsi-erratum-benchmark" && flag == "--out" && is_valid_path_arg(path) =>
+        {
+            Ok(Command::RsiErratumBenchmark(PathBuf::from(path)))
+        }
+        [command, flag1, val1, flag2, val2] if command == "validate-adapter-transcript" => {
+            if flag1 == "--input"
+                && flag2 == "--out"
+                && is_valid_path_arg(val1)
+                && is_valid_path_arg(val2)
+            {
+                Ok(Command::ValidateAdapterTranscript {
+                    input: PathBuf::from(val1),
+                    out: PathBuf::from(val2),
+                })
+            } else if flag1 == "--out"
+                && flag2 == "--input"
+                && is_valid_path_arg(val1)
+                && is_valid_path_arg(val2)
+            {
+                Ok(Command::ValidateAdapterTranscript {
+                    input: PathBuf::from(val2),
+                    out: PathBuf::from(val1),
+                })
+            } else {
+                Err("expected `validate-adapter-transcript --input FILE --out NEW_DIRECTORY`".into())
+            }
+        }
+        _ => Err(
+            "expected `benchmark --out NEW_DIRECTORY`, `rsi-erratum-benchmark --out NEW_DIRECTORY`, `validate-adapter-transcript --input FILE --out NEW_DIRECTORY`, or `--help`"
+                .into(),
+        ),
     }
 }
 
@@ -40,42 +88,37 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    match command {
+    let result = match command {
         Command::Help => {
             print!("{HELP}");
+            return ExitCode::SUCCESS;
+        }
+        Command::Benchmark(path) => benchmark(&path),
+        Command::RsiErratumBenchmark(path) => rsi_erratum_benchmark(&path),
+        Command::ValidateAdapterTranscript { input, out } => {
+            validate_adapter_transcript(&input, &out)
+        }
+    };
+    match result {
+        Ok(summary) => {
+            print!("{summary}");
             ExitCode::SUCCESS
         }
-        Command::Benchmark(path) => match benchmark(&path) {
-            Ok(summary) => {
-                print!("{summary}");
-                ExitCode::SUCCESS
-            }
-            Err(error) => {
-                eprintln!("memory-lab: {error}");
-                ExitCode::FAILURE
-            }
-        },
+        Err(error) => {
+            eprintln!("memory-lab: {error}");
+            ExitCode::FAILURE
+        }
     }
 }
 
-fn benchmark(path: &Path) -> Result<String, String> {
-    let suite = fixture::correction_retraction();
-    let report = evaluate(&suite, adapters::baselines())?;
-    let inputs = input_json(&suite);
-    let results = report_json(&report);
-    let summary = summary_markdown(&report);
+fn write_output_bundle(path: &Path, files: &[(&str, &str)]) -> Result<(), String> {
     fs::create_dir(path).map_err(|error| {
         format!(
             "cannot create new output directory {}: {error}",
             path.display()
         )
     })?;
-    for (name, content) in [
-        ("inputs.json", inputs.as_str()),
-        ("results.json", results.as_str()),
-        ("summary.md", summary.as_str()),
-        ("COMPLETE", "memory-lab.report.v1\n"),
-    ] {
+    for (name, content) in files {
         let target = path.join(name);
         let mut file = OpenOptions::new()
             .write(true)
@@ -85,26 +128,78 @@ fn benchmark(path: &Path) -> Result<String, String> {
         file.write_all(content.as_bytes())
             .map_err(|error| format!("incomplete output at {}: {error}", path.display()))?;
     }
+    Ok(())
+}
+
+fn benchmark(path: &Path) -> Result<String, String> {
+    let suite = fixture::correction_retraction();
+    let report = evaluate(&suite, adapters::baselines())?;
+    let inputs = input_json(&suite);
+    let results = report_json(&report);
+    let summary = summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", "memory-lab.report.v1\n"),
+        ],
+    )?;
     Ok(summary)
 }
 
-fn quoted(value: &str) -> String {
-    let mut out = String::from("\"");
-    for ch in value.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            ch if ch <= '\u{1f}' => {
-                write!(out, "\\u{:04x}", ch as u32).expect("String write");
-            }
-            ch => out.push(ch),
-        }
+fn rsi_erratum_benchmark(path: &Path) -> Result<String, String> {
+    let suite = erratum_fixture::rsi_parity_erratum();
+    let report = evaluate_erratum(&suite, erratum_adapters::baselines())?;
+    let inputs = erratum_inputs_json(&suite);
+    let results = erratum_report_json(&report);
+    let summary = erratum_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn read_bounded_file(path: &Path) -> Result<Vec<u8>, String> {
+    let file = File::open(path)
+        .map_err(|error| format!("cannot open input transcript {}: {error}", path.display()))?;
+    let mut buf = Vec::new();
+    file.take((MAX_TRANSCRIPT_BYTES + 1) as u64)
+        .read_to_end(&mut buf)
+        .map_err(|error| format!("cannot read input transcript {}: {error}", path.display()))?;
+    if buf.len() > MAX_TRANSCRIPT_BYTES {
+        return Err(format!(
+            "input transcript exceeds {MAX_TRANSCRIPT_BYTES}-byte limit"
+        ));
     }
-    out.push('"');
-    out
+    Ok(buf)
+}
+
+fn validate_adapter_transcript(input: &Path, out: &Path) -> Result<String, String> {
+    let raw = read_bounded_file(input)?;
+    let transcript = parse_adapter_transcript(&raw)?;
+    let suite = erratum_fixture::rsi_parity_erratum();
+    let report = evaluate_transcript(&suite, &transcript)?;
+    let inputs = transcript_inputs_json(&suite, &report.adapter);
+    let results = transcript_report_json(&report);
+    let summary = transcript_summary_markdown(&report);
+    write_output_bundle(
+        out,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
 }
 
 fn answer_json(answer: &Answer) -> String {
@@ -209,6 +304,7 @@ fn summary_markdown(report: &Report) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::json_codec::parse_json_bounded;
 
     #[test]
     fn json_strings_escape_control_characters_and_unicode_correctly() {
@@ -220,8 +316,31 @@ mod tests {
         for args in [
             vec!["benchmark", "--out", "somewhere", "--unknown"],
             vec!["benchmark", "--out", "--bad"],
+            vec!["rsi-erratum-benchmark", "--out", "--bad"],
+            vec!["validate-adapter-transcript", "--input", "a.json"],
+            vec![
+                "validate-adapter-transcript",
+                "--input",
+                "a.json",
+                "--out",
+                "dir",
+                "--extra",
+            ],
         ] {
             assert!(parse(&args.into_iter().map(String::from).collect::<Vec<_>>()).is_err());
         }
+    }
+
+    #[test]
+    fn bounded_json_parser_rejects_duplicate_keys_depth_and_trailing_garbage() {
+        assert!(parse_json_bounded(br#"{"a":1,"a":2}"#).is_err());
+        assert!(parse_json_bounded(br#"{"a":{"b":1,"b":2}}"#).is_err());
+        assert!(parse_json_bounded(br#"{"a":1} trailing"#).is_err());
+        assert!(parse_json_bounded(br#"{"a":-1}"#).is_err());
+        assert!(parse_json_bounded(br#"{"a":1.5}"#).is_err());
+        let too_deep = "[".repeat(20) + &"]".repeat(20);
+        assert!(parse_json_bounded(too_deep.as_bytes()).is_err());
+        let oversized = vec![b' '; MAX_TRANSCRIPT_BYTES + 1];
+        assert!(parse_json_bounded(&oversized).is_err());
     }
 }

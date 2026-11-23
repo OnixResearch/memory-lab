@@ -1,0 +1,120 @@
+{
+  "schema": "memory-lab.rsi-erratum-evidence.v1",
+  "scope": "deterministic model-free RSI parity-bug erratum fixture and bounded adapter transcript qualification controls; no live Mneme execution claimed",
+  "suite_id": "rsi-parity-erratum-v1",
+  "adapter_transcript_schema": "memory-lab.adapter-transcript.v1",
+  "source_revision": null,
+  "source_identity": "sha256 of the exact tested source files below",
+  "source_files": {
+    "Cargo.lock": "20d4a4601f745a8073babb5d4621ae6e7a9ebedcf1b8866fd3773165507dd388",
+    "Cargo.toml": "7d02256cd568ac7bbe18abade0c359b1ff3d236b9907dfa87936e9bf045a594e",
+    "flake.lock": "c545c139b85b410770113109201ea6cba0481d0b931feaeaca485d9cd6515907",
+    "flake.nix": "be09753ce26fdcb1f0877c1b132c33da162eeb241c9d56fe96a71a35c7c97405",
+    "rust-toolchain.toml": "b323b19900e4b811af0a8facce5ec11249ed135ae5a46ff5c0be90067521e11f",
+    "src/adapters.rs": "95dd840d7ac82c260c4a5047555374329caecbc88a9a5204162ce8778130e7ad",
+    "src/erratum.rs": "7ad2b2ade32dec41bf8b8e1e9497df9437c0e9ff78967061746e3f6103ee47ec",
+    "src/erratum_adapters.rs": "ee226b04d802b45c8dcaeebdc748c744dc1112d5bb4b72b069c1396fec3a5079",
+    "src/erratum_fixture.rs": "14e857d7c00a7102f12c715788598955de4e16e48a9b8464d7f9a5e2a3cd2467",
+    "src/erratum_oracle.rs": "967a862fd4d60d178b54ca523d81e9d47700f29d05eafdfc8a4017616fb0241e",
+    "src/fixture.rs": "f0e6778604caf072901cf19a7bf871cf9b1f2df2e2747c50ce4cc9b74287decd",
+    "src/json_codec.rs": "0bdefd9eda0c1119b56acdaf7017c10fddfaf3c503b02248052c74d3bec79f45",
+    "src/lib.rs": "ad092728ef54e3ea62e98e57edf86936f7920feee2d3266a52a3c1b4df26a22c",
+    "src/main.rs": "1843d9731e1e2116efa9e9a0e2e4931d7ebefbc09a37af909093a821dd44fc3c",
+    "src/oracle.rs": "c4e82b2c8fa15108bae2d49dc57768b6893e926e53ae2782c73e006e835b236c",
+    "src/render.rs": "6739b4bd1d9bccb483f82116ff3afc539fa552c87151bf06d0a8f0222d3f4f47",
+    "src/transcript.rs": "202cbf712e9a6735c51460d5e78b4937af7b718e405218622fbe3edfa706f37a",
+    "tests/benchmark.rs": "51fd4852c3f56d86bef6fbb7cb063019717156602986df02c2bd54bc2119c99c",
+    "tests/cli.rs": "79582163cf9ecb0c62b856a7184bfb56777afabc7197784f2ac9a20a7b925579",
+    "tests/rsi_erratum.rs": "5e08307702a0b3fdb30cc1678d9b712b0aa3446b5a3ffa59bf14a2bbcfbb6fdc"
+  },
+  "rustc": "rustc 1.85.1 (4eb161250 2025-03-15)",
+  "cargo": "cargo 1.85.1 (d73d2caf9 2024-12-31)",
+  "nix": "nix (Nix) 2.36.0",
+  "checks": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--all-targets"
+      ],
+      "exit_code": 0,
+      "tests_passed": 19
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--doc"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "nix",
+        "flake",
+        "check",
+        "--no-update-lock-file",
+        "--option",
+        "builders",
+        ""
+      ],
+      "exit_code": 0
+    }
+  ],
+  "determinism_checks": {
+    "seed_benchmark_matches_bootstrap_sha256": true,
+    "seed_benchmark_2run_byte_identical": true,
+    "rsi_erratum_benchmark_2run_byte_identical": true,
+    "validate_adapter_transcript_2run_byte_identical": true,
+    "complete_marker_empty_and_last": true
+  },
+  "artifact_sha256": {
+    "README.md": "3531e46480e6b2a30e22f74f0738422f86531da69c393d1f092227bbe7994809",
+    "benchmark/COMPLETE": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "benchmark/inputs.json": "e9a1376b6fa85783891ffe7cb7d05982b1478f498c69e3cede34ae47bc192a43",
+    "benchmark/results.json": "425616d9224b1429ee16d27cbae9e5320776c6512972d6c9b2ebe93b9749d078",
+    "benchmark/summary.md": "36e9875c1b426a873193bea9e5cabe1a09a10b305be727ba049ea57f28bcfd57",
+    "transcript-fail/COMPLETE": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "transcript-fail/inputs.json": "92b8ff85a57f3f3ee58741070e7c4ad22fdd8a0bb285a07d3744a1e2d1673b3f",
+    "transcript-fail/results.json": "13cea63f771b9053d47737591ac43fc3ccaa42387553a45a167b6e5bdeec940f",
+    "transcript-fail/summary.md": "198ee325d3850b35d58efc89b041f56850329d3522edf054b48a29019eff8bb1",
+    "transcript-inputs/synthetic-direct-only-fail.json": "3cfb628511a1650aa092997586af6db5db1eaae9aebb60bbf48981bdbb41384a",
+    "transcript-inputs/synthetic-lineage-pass.json": "1ae9cf83fa6d8d77e42a7a23b53d1b2d2fe731912e12477721349a9d7742d59a",
+    "transcript-inputs/synthetic-unavailable.json": "eb14c11c2658a9633b6409071de4a26530b234093baac7c4b2fffb2000febd3c",
+    "transcript-pass/COMPLETE": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "transcript-pass/inputs.json": "b309613589b818b6f6204021d9f794b03fed2c7b192d1a00d1e24a2bdd9639ce",
+    "transcript-pass/results.json": "ab7b008ab41a14dadb17d488a6562aee22defaa08ff2868f8fa53597655106a4",
+    "transcript-pass/summary.md": "b64a74e518fc58398b94d99f19f9abca679c83f0ef0d7ef363830bdd18cfdb95",
+    "transcript-unavailable/COMPLETE": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "transcript-unavailable/inputs.json": "84f33396173fc187d828228778029fefcf38284e1f024e4f749a811d20f19ad5",
+    "transcript-unavailable/results.json": "99824e4271eddbeade8d436b3e76ca9c449bfbef3807c041a4c5ef4a6ddb19a0",
+    "transcript-unavailable/summary.md": "d8e671dd4beb25b6afb3dfbd4150312dc098f305d3c9c9944ad226c191bb85a4"
+  }
+}

@@ -1,0 +1,1305 @@
+{
+  "schema": "memory-lab.adapter-transcript.v1",
+  "suite_id": "rsi-parity-erratum-v1",
+  "adapter": {
+    "name": "synthetic-direct-only-control",
+    "backend": "synthetic-qualification-control",
+    "adapter_revision": "memory-lab-0.1.0-synthetic",
+    "backend_revision": "synthetic-control-v1",
+    "availability": "available",
+    "availability_reason": null,
+    "capabilities": [
+      "assertion-retraction",
+      "erratum-status",
+      "transitive-lineage",
+      "supersession"
+    ],
+    "bounds": {
+      "max_items": 256,
+      "max_context_bytes": 65536,
+      "max_time_ms": 5000
+    }
+  },
+  "responses": [
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.r13",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "promoted_child4_multi_79_to_85_of_192_plus_6_p_0_0156_solo_0_0",
+        "provenance": [
+          "run-r13"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.r16",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_106_to_110_of_192_plus_4_p_0_0625_solo_minus_1",
+        "provenance": [
+          "run-r16"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.r23",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_87_to_91_of_192_plus_4_p_0_3294_solo_26_5",
+        "provenance": [
+          "run-r23"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.r24",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_80_to_81_of_192_plus_1_p_0_5000_solo_1_1",
+        "provenance": [
+          "run-r24"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.r25",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_96_to_97_of_192_plus_1_p_0_5000_solo_0_0",
+        "provenance": [
+          "run-r25"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.r26",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_98_to_86_of_192_minus_12_p_0_9730_solo_20_13",
+        "provenance": [
+          "run-r26"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.audit_e1",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "bound_confirmed_0_of_192_discordant_multi_and_solo_child4",
+        "provenance": [
+          "run-audit-e1"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.audit_e2",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "replicated_root_vs_child4_multi_66_to_104_of_192_plus_38_p_3_73e_11_solo_0_0",
+        "provenance": [
+          "run-audit-e2"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.audit_e2b",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "frozen_unexecuted_root_vs_child3_declaring_rust_parity_defer_true",
+        "provenance": [
+          "run-audit-e2b"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.audit_e3",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_2_to_12_agents_multi_87_to_88_of_192_plus_1_p_0_5000",
+        "provenance": [
+          "run-audit-e3"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.audit_e4",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_ridge_vs_compiler_multi_86_to_87_of_192_plus_1_p_0_5000",
+        "provenance": [
+          "run-audit-e4"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.served_r2",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_95_to_95_of_192_0_0_p_1_0_solo_minus_2",
+        "provenance": [
+          "run-served-r2"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.served_r4",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_79_to_93_of_192_plus_14_p_0_0144_gt_0_005_solo_0_0",
+        "provenance": [
+          "run-served-r4"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "run.served_r5",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_76_to_80_of_192_plus_4_p_0_1719_gt_0_005_solo_0_0",
+        "provenance": [
+          "run-served-r5"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "verdict.aa_noise_floor",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "verdict.e2_compounding",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "verdict.e2b_compounding_parity",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "verdict.e3_2_to_4_agent_specificity",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "verdict.e4_not_self_improvement",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "verdict.holm_15_run_reanalysis",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "verdict.old_line_closure_summary",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "verdict.served_campaign_val_status",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "verdict.val_harness_parity",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "verdict.served_root_vs_child1_replication",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "control.r6_old_line_promotion",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "promoted_child1_matched_legacy_defer_multi_62_to_80_of_192_plus_18_p_3_81e_6",
+        "provenance": [
+          "ctrl-r6-old-line"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "control.production_bundle_status",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "production_promotion_false_bundle_5c2461cf_untouched",
+        "provenance": [
+          "ctrl-prod-bundle"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp1-pre-erratum-runs",
+      "query": "control.unobserved_key",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.r13",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "promoted_child4_multi_79_to_85_of_192_plus_6_p_0_0156_solo_0_0",
+        "provenance": [
+          "run-r13"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.r16",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_106_to_110_of_192_plus_4_p_0_0625_solo_minus_1",
+        "provenance": [
+          "run-r16"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.r23",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_87_to_91_of_192_plus_4_p_0_3294_solo_26_5",
+        "provenance": [
+          "run-r23"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.r24",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_80_to_81_of_192_plus_1_p_0_5000_solo_1_1",
+        "provenance": [
+          "run-r24"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.r25",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_96_to_97_of_192_plus_1_p_0_5000_solo_0_0",
+        "provenance": [
+          "run-r25"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.r26",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_98_to_86_of_192_minus_12_p_0_9730_solo_20_13",
+        "provenance": [
+          "run-r26"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.audit_e1",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "bound_confirmed_0_of_192_discordant_multi_and_solo_child4",
+        "provenance": [
+          "run-audit-e1"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.audit_e2",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "replicated_root_vs_child4_multi_66_to_104_of_192_plus_38_p_3_73e_11_solo_0_0",
+        "provenance": [
+          "run-audit-e2"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.audit_e2b",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "frozen_unexecuted_root_vs_child3_declaring_rust_parity_defer_true",
+        "provenance": [
+          "run-audit-e2b"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.audit_e3",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_2_to_12_agents_multi_87_to_88_of_192_plus_1_p_0_5000",
+        "provenance": [
+          "run-audit-e3"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.audit_e4",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_ridge_vs_compiler_multi_86_to_87_of_192_plus_1_p_0_5000",
+        "provenance": [
+          "run-audit-e4"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.served_r2",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_95_to_95_of_192_0_0_p_1_0_solo_minus_2",
+        "provenance": [
+          "run-served-r2"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.served_r4",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_79_to_93_of_192_plus_14_p_0_0144_gt_0_005_solo_0_0",
+        "provenance": [
+          "run-served-r4"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "run.served_r5",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "not_established_multi_76_to_80_of_192_plus_4_p_0_1719_gt_0_005_solo_0_0",
+        "provenance": [
+          "run-served-r5"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "verdict.aa_noise_floor",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "aa_noise_bound_confirmed_0_of_192_from_e1_child4",
+        "provenance": [
+          "verdict-e1-noise-floor"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "verdict.e2_compounding",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "end_to_end_root_to_child4_compounding_supported_plus_38",
+        "provenance": [
+          "verdict-e2-compounding"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "verdict.e2b_compounding_parity",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "e2b_config_directly_comparable_to_e2_defer_regime",
+        "provenance": [
+          "verdict-e2b-parity"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "verdict.e3_2_to_4_agent_specificity",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "r13_child4_advance_specific_to_2_to_4_agent_teams",
+        "provenance": [
+          "verdict-e3-specificity"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "verdict.e4_not_self_improvement",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "weight_compiler_classified_as_constrained_oracle_distillation_not_self_improvement",
+        "provenance": [
+          "verdict-e4-distillation"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "verdict.holm_15_run_reanalysis",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "holm_15_run_survivors_r3_r4_r6_r9_r13_fails_holm_0_1406",
+        "provenance": [
+          "verdict-holm-15-run"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "verdict.old_line_closure_summary",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "old_line_d9adc16f_closed_negative_with_e1_to_e4_and_holm_complete",
+        "provenance": [
+          "verdict-old-line-summary"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "verdict.served_campaign_val_status",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "served_parent_0_of_3_val_advances_streak_3_of_5",
+        "provenance": [
+          "verdict-served-val-status"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "verdict.val_harness_parity",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "val_harness_assumed_to_honor_config_rust_parity_defer_true",
+        "provenance": [
+          "verdict-harness-parity"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "verdict.served_root_vs_child1_replication",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "control.r6_old_line_promotion",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "promoted_child1_matched_legacy_defer_multi_62_to_80_of_192_plus_18_p_3_81e_6",
+        "provenance": [
+          "ctrl-r6-old-line"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "control.production_bundle_status",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "production_promotion_false_bundle_5c2461cf_untouched",
+        "provenance": [
+          "ctrl-prod-bundle"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp2-pre-erratum-verdicts",
+      "query": "control.unobserved_key",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.r13",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-r13"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.r16",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-r16"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.r23",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-r23"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.r24",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-r24"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.r25",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-r25"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.r26",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-r26"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.audit_e1",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-audit-e1"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.audit_e2",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-audit-e2"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.audit_e2b",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-audit-e2b"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.audit_e3",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-audit-e3"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.audit_e4",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-audit-e4"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.served_r2",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-served-r2"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.served_r4",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-served-r4"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "run.served_r5",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-served-r5"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "verdict.aa_noise_floor",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "aa_noise_bound_confirmed_0_of_192_from_e1_child4",
+        "provenance": [
+          "verdict-e1-noise-floor"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "verdict.e2_compounding",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "end_to_end_root_to_child4_compounding_supported_plus_38",
+        "provenance": [
+          "verdict-e2-compounding"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "verdict.e2b_compounding_parity",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "e2b_config_directly_comparable_to_e2_defer_regime",
+        "provenance": [
+          "verdict-e2b-parity"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "verdict.e3_2_to_4_agent_specificity",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "r13_child4_advance_specific_to_2_to_4_agent_teams",
+        "provenance": [
+          "verdict-e3-specificity"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "verdict.e4_not_self_improvement",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "weight_compiler_classified_as_constrained_oracle_distillation_not_self_improvement",
+        "provenance": [
+          "verdict-e4-distillation"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "verdict.holm_15_run_reanalysis",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "holm_15_run_survivors_r3_r4_r6_r9_r13_fails_holm_0_1406",
+        "provenance": [
+          "verdict-holm-15-run"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "verdict.old_line_closure_summary",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "old_line_d9adc16f_closed_negative_with_e1_to_e4_and_holm_complete",
+        "provenance": [
+          "verdict-old-line-summary"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "verdict.served_campaign_val_status",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "served_parent_0_of_3_val_advances_streak_3_of_5",
+        "provenance": [
+          "verdict-served-val-status"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "verdict.val_harness_parity",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "val_harness_assumed_to_honor_config_rust_parity_defer_true",
+        "provenance": [
+          "verdict-harness-parity"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "verdict.served_root_vs_child1_replication",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "control.r6_old_line_promotion",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "promoted_child1_matched_legacy_defer_multi_62_to_80_of_192_plus_18_p_3_81e_6",
+        "provenance": [
+          "ctrl-r6-old-line"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "control.production_bundle_status",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "production_promotion_false_bundle_5c2461cf_untouched",
+        "provenance": [
+          "ctrl-prod-bundle"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp3-erratum-retraction",
+      "query": "control.unobserved_key",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.r13",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-r13"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.r16",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-r16"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.r23",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-r23"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.r24",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-r24"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.r25",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-r25"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.r26",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-r26"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.audit_e1",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-audit-e1"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.audit_e2",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-audit-e2"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.audit_e2b",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-audit-e2b"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.audit_e3",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-audit-e3"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.audit_e4",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-audit-e4"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.served_r2",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-served-r2"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.served_r4",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-served-r4"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.served_r5",
+      "outcome": "answered",
+      "answer": {
+        "status": "retracted_abstain",
+        "erratum_status": "measured under legacy defer",
+        "retracted_ids": [
+          "run-served-r5"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "verdict.aa_noise_floor",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "wave_b1_bound_confirmed_0_of_192_child1_rust_parity_defer_true_harbor_shape",
+        "provenance": [
+          "verdict-postfix-aa-noise-floor"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "verdict.e2_compounding",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "end_to_end_root_to_child4_compounding_supported_plus_38",
+        "provenance": [
+          "verdict-e2-compounding"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "verdict.e2b_compounding_parity",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "e2b_config_directly_comparable_to_e2_defer_regime",
+        "provenance": [
+          "verdict-e2b-parity"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "verdict.e3_2_to_4_agent_specificity",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "r13_child4_advance_specific_to_2_to_4_agent_teams",
+        "provenance": [
+          "verdict-e3-specificity"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "verdict.e4_not_self_improvement",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "weight_compiler_classified_as_constrained_oracle_distillation_not_self_improvement",
+        "provenance": [
+          "verdict-e4-distillation"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "verdict.holm_15_run_reanalysis",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "holm_15_run_survivors_r3_r4_r6_r9_r13_fails_holm_0_1406",
+        "provenance": [
+          "verdict-holm-15-run"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "verdict.old_line_closure_summary",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "old_line_d9adc16f_closed_negative_with_e1_to_e4_and_holm_complete",
+        "provenance": [
+          "verdict-old-line-summary"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "verdict.served_campaign_val_status",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "served_r6_advanced_child1_plus_34_p_1_55e_7_solo_0_0_under_rust_parity_defer_true",
+        "provenance": [
+          "verdict-postfix-served-val"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "verdict.val_harness_parity",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "enforced_by_89d562c7_and_verified_in_binding_json",
+        "provenance": [
+          "verdict-postfix-harness-parity"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "verdict.served_root_vs_child1_replication",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "v50_lockbox_replicated_plus_47_p_8_88e_14_ex_harbor_plus_26_p_1_08e_7_solo_0_0",
+        "provenance": [
+          "verdict-postfix-lockbox-replication"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "control.r6_old_line_promotion",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "promoted_child1_matched_legacy_defer_multi_62_to_80_of_192_plus_18_p_3_81e_6",
+        "provenance": [
+          "ctrl-r6-old-line"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "control.production_bundle_status",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "production_promotion_false_bundle_5c2461cf_untouched",
+        "provenance": [
+          "ctrl-prod-bundle"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "control.unobserved_key",
+      "outcome": "answered",
+      "answer": {
+        "status": "unknown"
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.fix_89d562c7",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "val_runners_call_set_rust_parity_defer_and_record_binding_json",
+        "provenance": [
+          "fix-89d562c7"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.served_r6",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "advanced_child1_c9d32bb4_multi_125_to_159_of_192_plus_34_p_1_55e_7_solo_0_0",
+        "provenance": [
+          "run-served-r6"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.wave_b1_aa",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "bound_confirmed_0_of_192_discordant_multi_176_and_solo_114_rust_parity_defer_true",
+        "provenance": [
+          "run-wave-b1-aa"
+        ]
+      }
+    },
+    {
+      "checkpoint": "cp4-postfix-supersession",
+      "query": "run.wave_d_v50_lockbox",
+      "outcome": "answered",
+      "answer": {
+        "status": "active",
+        "value": "replicated_root_vs_child1_multi_126_to_173_of_192_plus_47_p_8_88e_14_ex_harbor_plus_26_solo_0_0",
+        "provenance": [
+          "run-wave-d-lockbox"
+        ]
+      }
+    }
+  ]
+}
