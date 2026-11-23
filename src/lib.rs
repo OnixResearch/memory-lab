@@ -2,17 +2,31 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+pub mod action_outcome;
+pub mod action_outcome_adapters;
+pub mod action_outcome_fixture;
 pub mod adapters;
 pub mod bitemporal;
 pub mod bitemporal_adapters;
 pub mod bitemporal_fixture;
 mod bitemporal_oracle;
+pub mod compaction;
+pub mod compaction_adapters;
+pub mod compaction_fixture;
+pub mod curator;
+pub mod curator_adapters;
+pub mod curator_fixture;
 pub mod erratum;
 pub mod erratum_adapters;
 pub mod erratum_fixture;
 mod erratum_oracle;
 pub mod fixture;
 mod oracle;
+pub mod retrieval_reader;
+pub mod retrieval_reader_adapters;
+pub mod retrieval_reader_fixture;
+pub mod run_binding;
+pub mod sha256;
 pub mod transcript;
 
 /// An assertion has an immutable identity. Corrections retract an old identity

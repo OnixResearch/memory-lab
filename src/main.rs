@@ -2,7 +2,9 @@
 
 mod json_codec;
 mod render;
+mod render_core_suites;
 
+use std::collections::BTreeMap;
 use std::env;
 use std::fmt::Write as FmtWrite;
 use std::fs::{self, File, OpenOptions};
@@ -10,22 +12,41 @@ use std::io::{Read as IoRead, Write as IoWrite};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use memory_lab::action_outcome::evaluate_action_outcome;
 use memory_lab::bitemporal::evaluate_bitemporal;
+use memory_lab::compaction::evaluate_compaction;
+use memory_lab::curator::evaluate_curator;
 use memory_lab::erratum::evaluate_erratum;
+use memory_lab::retrieval_reader::evaluate_retrieval_reader;
+use memory_lab::run_binding::{evaluate_run_binding_suite, verify_retained_run, RetainedRunInput};
 use memory_lab::transcript::evaluate_transcript;
 use memory_lab::{
-    adapters, bitemporal_adapters, bitemporal_fixture, erratum_adapters, erratum_fixture, evaluate,
-    fixture, Answer, Count, Event, Report, Suite,
+    action_outcome_adapters, action_outcome_fixture, adapters, bitemporal_adapters,
+    bitemporal_fixture, compaction_adapters, compaction_fixture, curator_adapters, curator_fixture,
+    erratum_adapters, erratum_fixture, evaluate, fixture, retrieval_reader_adapters,
+    retrieval_reader_fixture, Answer, Count, Event, Report, Suite,
 };
 
-use crate::json_codec::{parse_adapter_transcript, quoted, MAX_TRANSCRIPT_BYTES};
+use crate::json_codec::{
+    parse_adapter_transcript, parse_retained_observations, parse_run_manifest, quoted,
+    MAX_TRANSCRIPT_BYTES,
+};
 use crate::render::{
     bitemporal_inputs_json, bitemporal_report_json, bitemporal_summary_markdown,
     erratum_inputs_json, erratum_report_json, erratum_summary_markdown, transcript_inputs_json,
     transcript_report_json, transcript_summary_markdown,
 };
+use crate::render_core_suites::{
+    action_outcome_inputs_json, action_outcome_report_json, action_outcome_summary_markdown,
+    compaction_inputs_json, compaction_report_json, compaction_summary_markdown,
+    curator_inputs_json, curator_report_json, curator_summary_markdown,
+    retrieval_reader_inputs_json, retrieval_reader_report_json, retrieval_reader_summary_markdown,
+    run_binding_inputs_json, run_binding_report_json, run_binding_summary_markdown,
+    single_verification_inputs_json, single_verification_report_json,
+    single_verification_summary_markdown,
+};
 
-const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines do not execute Mneme or Memory IR.\n";
+const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines do not execute Mneme or Memory IR.\n";
 
 enum Command {
     Help,
@@ -33,6 +54,12 @@ enum Command {
     RsiErratumBenchmark(PathBuf),
     BitemporalBenchmark(PathBuf),
     ValidateAdapterTranscript { input: PathBuf, out: PathBuf },
+    RunBindingBenchmark(PathBuf),
+    VerifyRunBinding { run_dir: PathBuf, out: PathBuf },
+    RetrievalReaderBenchmark(PathBuf),
+    ActionOutcomeBenchmark(PathBuf),
+    CompactionBenchmark(PathBuf),
+    CuratorBenchmark(PathBuf),
 }
 
 fn is_valid_path_arg(arg: &str) -> bool {
@@ -57,6 +84,58 @@ fn parse(args: &[String]) -> Result<Command, String> {
         {
             Ok(Command::BitemporalBenchmark(PathBuf::from(path)))
         }
+        [command, flag, path]
+            if command == "run-binding-benchmark" && flag == "--out" && is_valid_path_arg(path) =>
+        {
+            Ok(Command::RunBindingBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "retrieval-reader-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::RetrievalReaderBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "action-outcome-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::ActionOutcomeBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "compaction-benchmark" && flag == "--out" && is_valid_path_arg(path) =>
+        {
+            Ok(Command::CompactionBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "curator-benchmark" && flag == "--out" && is_valid_path_arg(path) =>
+        {
+            Ok(Command::CuratorBenchmark(PathBuf::from(path)))
+        }
+        [command, flag1, val1, flag2, val2] if command == "verify-run-binding" => {
+            if flag1 == "--run-dir"
+                && flag2 == "--out"
+                && is_valid_path_arg(val1)
+                && is_valid_path_arg(val2)
+            {
+                Ok(Command::VerifyRunBinding {
+                    run_dir: PathBuf::from(val1),
+                    out: PathBuf::from(val2),
+                })
+            } else if flag1 == "--out"
+                && flag2 == "--run-dir"
+                && is_valid_path_arg(val1)
+                && is_valid_path_arg(val2)
+            {
+                Ok(Command::VerifyRunBinding {
+                    run_dir: PathBuf::from(val2),
+                    out: PathBuf::from(val1),
+                })
+            } else {
+                Err("expected `verify-run-binding --run-dir DIR --out NEW_DIRECTORY`".into())
+            }
+        }
         [command, flag1, val1, flag2, val2] if command == "validate-adapter-transcript" => {
             if flag1 == "--input"
                 && flag2 == "--out"
@@ -77,13 +156,13 @@ fn parse(args: &[String]) -> Result<Command, String> {
                     out: PathBuf::from(val1),
                 })
             } else {
-                Err("expected `validate-adapter-transcript --input FILE --out NEW_DIRECTORY`".into())
+                Err(
+                    "expected `validate-adapter-transcript --input FILE --out NEW_DIRECTORY`"
+                        .into(),
+                )
             }
         }
-        _ => Err(
-            "expected `benchmark --out NEW_DIRECTORY`, `rsi-erratum-benchmark --out NEW_DIRECTORY`, `bitemporal-benchmark --out NEW_DIRECTORY`, `validate-adapter-transcript --input FILE --out NEW_DIRECTORY`, or `--help`"
-                .into(),
-        ),
+        _ => Err("invalid command or arguments; run `memory-lab --help` for usage".into()),
     }
 }
 
@@ -107,6 +186,12 @@ fn main() -> ExitCode {
         Command::ValidateAdapterTranscript { input, out } => {
             validate_adapter_transcript(&input, &out)
         }
+        Command::RunBindingBenchmark(path) => run_binding_benchmark(&path),
+        Command::VerifyRunBinding { run_dir, out } => verify_run_binding_cli(&run_dir, &out),
+        Command::RetrievalReaderBenchmark(path) => retrieval_reader_benchmark(&path),
+        Command::ActionOutcomeBenchmark(path) => action_outcome_benchmark(&path),
+        Command::CompactionBenchmark(path) => compaction_benchmark(&path),
+        Command::CuratorBenchmark(path) => curator_benchmark(&path),
     };
     match result {
         Ok(summary) => {
@@ -219,6 +304,166 @@ fn validate_adapter_transcript(input: &Path, out: &Path) -> Result<String, Strin
     let summary = transcript_summary_markdown(&report);
     write_output_bundle(
         out,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn run_binding_benchmark(path: &Path) -> Result<String, String> {
+    let report = evaluate_run_binding_suite();
+    let inputs = run_binding_inputs_json(&report);
+    let results = run_binding_report_json(&report);
+    let summary = run_binding_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn read_optional_bounded_file(path: &Path) -> Result<Option<Vec<u8>>, String> {
+    if !path.is_file() {
+        return Ok(None);
+    }
+    read_bounded_file(path).map(Some)
+}
+
+fn verify_run_binding_cli(run_dir: &Path, out: &Path) -> Result<String, String> {
+    let manifest_raw = read_bounded_file(&run_dir.join("run_manifest.json"))?;
+    let manifest = parse_run_manifest(&manifest_raw)?;
+
+    let complete_bytes = read_optional_bounded_file(&run_dir.join("COMPLETE"))?;
+    let complete_marker_present = complete_bytes.is_some();
+    let inputs_bytes = read_optional_bounded_file(&run_dir.join("inputs.json"))?;
+
+    let mut artifact_bytes = BTreeMap::new();
+    for art in &manifest.artifacts {
+        // Avoid traversing outside run_dir when manifest contains hostile paths;
+        // pure verifier will flag hygiene violations explicitly.
+        if !art.relative_path.is_empty()
+            && !art.relative_path.starts_with('/')
+            && !art.relative_path.contains("..")
+            && !art.relative_path.contains('\\')
+        {
+            if let Some(bytes) = read_optional_bounded_file(&run_dir.join(&art.relative_path))? {
+                artifact_bytes.insert(art.relative_path.clone(), bytes);
+            }
+        }
+    }
+
+    let mut source_file_bytes = BTreeMap::new();
+    for rel in manifest.source_files.keys() {
+        if !rel.is_empty() && !rel.starts_with('/') && !rel.contains("..") && !rel.contains('\\') {
+            if let Some(bytes) = read_optional_bounded_file(&run_dir.join(rel))? {
+                source_file_bytes.insert(rel.clone(), bytes);
+            }
+        }
+    }
+
+    let observations = match read_optional_bounded_file(&run_dir.join("observations.json"))? {
+        Some(raw) => parse_retained_observations(&raw)?,
+        None => Vec::new(),
+    };
+
+    let suite_id = manifest.suite_id.clone();
+    let retained = RetainedRunInput {
+        manifest,
+        complete_marker_present,
+        complete_marker_bytes: complete_bytes,
+        inputs_bytes,
+        artifact_bytes,
+        source_file_bytes,
+        observations,
+    };
+    let verification = verify_retained_run(&retained);
+    let inputs = single_verification_inputs_json(&verification, &suite_id);
+    let results = single_verification_report_json(&verification);
+    let summary = single_verification_summary_markdown(&verification);
+    write_output_bundle(
+        out,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn retrieval_reader_benchmark(path: &Path) -> Result<String, String> {
+    let suite = retrieval_reader_fixture::retrieval_reader_separation();
+    let report =
+        evaluate_retrieval_reader(&suite, retrieval_reader_adapters::default_conditions())?;
+    let inputs = retrieval_reader_inputs_json(&suite);
+    let results = retrieval_reader_report_json(&report);
+    let summary = retrieval_reader_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn action_outcome_benchmark(path: &Path) -> Result<String, String> {
+    let suite = action_outcome_fixture::action_outcome_suite();
+    let report = evaluate_action_outcome(&suite, action_outcome_adapters::default_arms())?;
+    let inputs = action_outcome_inputs_json(&suite);
+    let results = action_outcome_report_json(&report);
+    let summary = action_outcome_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn compaction_benchmark(path: &Path) -> Result<String, String> {
+    let suite = compaction_fixture::compaction_regimes();
+    let report = evaluate_compaction(&suite, compaction_adapters::default_arms())?;
+    let inputs = compaction_inputs_json(&suite);
+    let results = compaction_report_json(&report);
+    let summary = compaction_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn curator_benchmark(path: &Path) -> Result<String, String> {
+    let suite = curator_fixture::flag_and_curator_suite();
+    let report = evaluate_curator(&suite, curator_adapters::default_arms())?;
+    let inputs = curator_inputs_json(&suite);
+    let results = curator_report_json(&report);
+    let summary = curator_summary_markdown(&report);
+    write_output_bundle(
+        path,
         &[
             ("inputs.json", inputs.as_str()),
             ("results.json", results.as_str()),
@@ -346,6 +591,20 @@ mod tests {
             vec!["rsi-erratum-benchmark", "--out", "--bad"],
             vec!["bitemporal-benchmark", "--out", "--bad"],
             vec!["bitemporal-benchmark", "--out", "dir", "--extra"],
+            vec!["run-binding-benchmark", "--out", "--bad"],
+            vec!["verify-run-binding", "--run-dir", "a"],
+            vec![
+                "verify-run-binding",
+                "--run-dir",
+                "a",
+                "--out",
+                "b",
+                "--extra",
+            ],
+            vec!["retrieval-reader-benchmark", "--out", "--bad"],
+            vec!["action-outcome-benchmark", "--out", "--bad"],
+            vec!["compaction-benchmark", "--out", "--bad"],
+            vec!["curator-benchmark", "--out", "--bad"],
             vec!["validate-adapter-transcript", "--input", "a.json"],
             vec![
                 "validate-adapter-transcript",

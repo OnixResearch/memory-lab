@@ -1,0 +1,13 @@
+{"schema":"memory-lab.run-binding-inputs.v1","suite_id":"run-binding-cost-accounting-v1","manifest_schema":"memory-lab.run-manifest.v1","scenarios":[{"scenario_id":"clean-pinned-pass","expected_status":"verified_clean_pinned"},
+{"scenario_id":"dirty-worktree-flagged-unpinned","expected_status":"verified_unpinned_or_dirty"},
+{"scenario_id":"unknown-backend-flagged-unpinned","expected_status":"verified_unpinned_or_dirty"},
+{"scenario_id":"modified-inputs-rejected","expected_status":"rejected_tampered"},
+{"scenario_id":"missing-observation-row-rejected","expected_status":"rejected_tampered"},
+{"scenario_id":"tampered-summary-metric-rejected","expected_status":"rejected_tampered"},
+{"scenario_id":"mismatched-artifact-sha256-rejected","expected_status":"rejected_tampered"},
+{"scenario_id":"tampered-policy-config-rejected","expected_status":"rejected_tampered"},
+{"scenario_id":"missing-complete-marker-rejected","expected_status":"rejected_incomplete"},
+{"scenario_id":"host-path-hygiene-violation-rejected","expected_status":"rejected_hygiene"}],"compatibility_checks":[{"scenario_id":"matched-cold-same-boundary-allowed","expected_compatible":true},
+{"scenario_id":"cold-vs-warm-blocked","expected_compatible":false},
+{"scenario_id":"different-measurement-boundary-blocked","expected_compatible":false},
+{"scenario_id":"tampered-run-comparison-blocked","expected_compatible":false}]}

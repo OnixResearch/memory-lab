@@ -11,6 +11,16 @@ contract live in
 The bitemporal valid-time and knowledge-revision evaluation suite (issue #12)
 lives in
 [`bitemporal-valid-time-revision`](changes/bitemporal-valid-time-revision/proposal.md).
+The core evaluation extensions for run binding and observed cost accounting
+(issue #5), retrieval-versus-reader separation (issue #4), remembered-action
+versus persistent-world outcome verification (issue #6), single-action versus
+full/periodic compaction regimes (issue #15), and flag-and-curator versus
+direct-write updates (issue #18) live in:
+- [`run-binding-and-cost-accounting`](changes/run-binding-and-cost-accounting/proposal.md)
+- [`retrieval-reader-separation`](changes/retrieval-reader-separation/proposal.md)
+- [`action-outcome-verification`](changes/action-outcome-verification/proposal.md)
+- [`compaction-regimes-comparison`](changes/compaction-regimes-comparison/proposal.md)
+- [`flag-and-curator-comparison`](changes/flag-and-curator-comparison/proposal.md)
 Changes remain active until their acceptance checks have retained evidence. Code
 existence, planned CI, and issue creation do not complete a verification task.
 

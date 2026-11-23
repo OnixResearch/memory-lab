@@ -21,6 +21,11 @@ checkpoint: a changing city, an unaffected color, and a missing fact.
 | `active-records` synthetic baseline | Stateful baseline that retains active assertions |
 | RSI parity-bug erratum suite (`rsi-parity-erratum-v1`) | Implemented: 14 pre-`89d562c7` runs, 9 derived verdicts, transitive retraction, post-fix supersession, and 3 synthetic baselines |
 | Bitemporal valid-time and revision suite (`bitemporal-valid-time-revision-v1`) | Implemented: half-open valid-time intervals, UTC timezone normalization, delayed/backdated corrections, retroactive truncation, policy erasure, 4 synthetic baselines, and a distinct fresh prefix-replay control |
+| Run-binding and observed cost-accounting verifier (`run-binding-cost-accounting-v1`, `memory-lab.run-manifest.v1`, #5) | Implemented: pure FIPS 180-4 SHA-256 input/config/source/artifact verification, offline metric recomputation, dirty/unpinned disclosure, stage-separated cost accounting, zero-vs-unavailable telemetry distinction, and cold/warm + boundary comparison gates |
+| Retrieval vs reader separation suite (`retrieval-reader-separation-v1`, #4) | Implemented: answer-blind retriever/reader boundaries, visible-input SHA-256 digests, oracle-evidence diagnostic under identical `ReaderInput` contract, citation validity enforcement, exposure-bias vs diversity-MMR controls, and decoupled retrieval/reader/attribution metrics |
+| Remembered actions vs persistent-world outcomes (`action-outcome-v1`, #6) | Implemented: independent world-state verifier distinguishing intended, attempted, and completed effects, fresh episode isolation, zero-mutation resume-context export, and 5 isolated arms |
+| Compaction regimes comparison (`compaction-regimes-v1`, #15) | Implemented: matched-budget comparison of full-history, single-action semantic reset, lossy reset negative control, periodic threshold compaction, and unavailable model compactor with decoupled retrieval/reader metrics |
+| Opt-in flag-and-curator vs direct working-agent writes (`flag-curator-vs-direct-write-v1`, #18) | Implemented: opt-in suite comparing direct-write overwrite, direct-write append, flag-and-curator cadence reconciliation, and unavailable model curator across corrections, retractions, unaffected/missing facts, and multi-writer disagreements |
 | Bounded adapter transcript contract (`memory-lab.adapter-transcript.v1`) | Implemented: strict bounded JSON validation and qualification gates against the independent erratum oracle |
 | Per-query results and exact metric counts | Written to a new output directory |
 | Live Mneme adapter execution | Planned; contract implemented, no live Mneme comparison is claimed |
@@ -44,6 +49,12 @@ cargo run --locked -- benchmark --out runs/first-baseline
 cargo run --locked -- rsi-erratum-benchmark --out runs/rsi-erratum-baseline
 cargo run --locked -- bitemporal-benchmark --out runs/bitemporal-baseline
 cargo run --locked -- validate-adapter-transcript --input TRANSCRIPT.json --out runs/adapter-qualification
+cargo run --locked -- run-binding-benchmark --out runs/run-binding-baseline
+cargo run --locked -- verify-run-binding --run-dir RUN_DIR --out runs/run-binding-verify
+cargo run --locked -- retrieval-reader-benchmark --out runs/retrieval-reader-baseline
+cargo run --locked -- action-outcome-benchmark --out runs/action-outcome-baseline
+cargo run --locked -- compaction-benchmark --out runs/compaction-baseline
+cargo run --locked -- curator-benchmark --out runs/curator-baseline
 ```
 
 The output directory must not exist. A successful command creates
@@ -89,7 +100,13 @@ determinism checks, and SHA-256 source/artifact manifests. The
 [bitemporal valid-time and revision evidence](evidence/bitemporal-valid-time-revision/README.md)
 retains deterministic local outputs for `bitemporal-benchmark`, 2-run
 byte-identical checks, prior-suite preservation verification, and SHA-256
-source/artifact manifests. These are synthetic controls; real backend
+source/artifact manifests. Additional retained deterministic evidence covers
+[run binding and cost accounting (#5)](evidence/run-binding-and-cost-accounting/README.md),
+[retrieval vs reader separation (#4)](evidence/retrieval-reader-separation/README.md),
+[action-outcome verification (#6)](evidence/action-outcome-verification/README.md),
+[compaction regimes comparison (#15)](evidence/compaction-regimes-comparison/README.md),
+and [flag-and-curator comparison (#18)](evidence/flag-and-curator-comparison/README.md).
+These are synthetic controls; real backend
 executions are tracked in
 [#1](https://github.com/OnixResearch/memory-lab/issues/1) and
 [#2](https://github.com/OnixResearch/memory-lab/issues/2).

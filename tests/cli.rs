@@ -314,3 +314,198 @@ fn bitemporal_benchmark_is_byte_identical_with_empty_complete_and_refuses_overwr
     fs::remove_dir_all(run1).unwrap();
     fs::remove_dir_all(run2).unwrap();
 }
+
+#[test]
+fn new_core_benchmarks_are_2run_byte_identical_empty_complete_no_home_leak_and_no_overwrite() {
+    let commands = [
+        (
+            "run-binding-benchmark",
+            "\"schema\":\"memory-lab.run-binding-report.v1\"",
+            "\"suite_id\":\"run-binding-cost-accounting-v1\"",
+        ),
+        (
+            "retrieval-reader-benchmark",
+            "\"schema\":\"memory-lab.retrieval-reader-report.v1\"",
+            "\"suite_id\":\"retrieval-reader-separation-v1\"",
+        ),
+        (
+            "action-outcome-benchmark",
+            "\"schema\":\"memory-lab.action-outcome-report.v1\"",
+            "\"suite_id\":\"action-outcome-v1\"",
+        ),
+        (
+            "compaction-benchmark",
+            "\"schema\":\"memory-lab.compaction-report.v1\"",
+            "\"suite_id\":\"compaction-regimes-v1\"",
+        ),
+        (
+            "curator-benchmark",
+            "\"schema\":\"memory-lab.curator-report.v1\"",
+            "\"suite_id\":\"flag-curator-vs-direct-write-v1\"",
+        ),
+    ];
+
+    for (subcmd, expected_schema, expected_suite) in commands {
+        let run1 = fresh_path();
+        let run2 = fresh_path();
+        for dir in [&run1, &run2] {
+            let out = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+                .args([subcmd, "--out"])
+                .arg(dir)
+                .output()
+                .unwrap();
+            assert!(
+                out.status.success(),
+                "{subcmd} failed: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
+
+        for name in ["inputs.json", "results.json", "summary.md", "COMPLETE"] {
+            let b1 = fs::read(run1.join(name)).unwrap();
+            let b2 = fs::read(run2.join(name)).unwrap();
+            assert_eq!(b1, b2, "{subcmd} mismatch in {name}");
+            assert!(
+                !String::from_utf8_lossy(&b1).contains("/home/"),
+                "{subcmd} {name} leaked /home/ path"
+            );
+        }
+        assert!(fs::read(run1.join("COMPLETE")).unwrap().is_empty());
+
+        let results = fs::read_to_string(run1.join("results.json")).unwrap();
+        assert!(results.contains(expected_schema), "{subcmd} missing schema");
+        assert!(results.contains(expected_suite), "{subcmd} missing suite");
+
+        let overwrite = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+            .args([subcmd, "--out"])
+            .arg(&run1)
+            .output()
+            .unwrap();
+        assert!(
+            !overwrite.status.success(),
+            "{subcmd} overwrote existing dir"
+        );
+
+        fs::remove_dir_all(run1).unwrap();
+        fs::remove_dir_all(run2).unwrap();
+    }
+}
+
+#[test]
+fn verify_run_binding_cli_verifies_clean_run_and_detects_tampered_artifact_offline() {
+    use memory_lab::sha256::sha256_hex;
+
+    let run_dir = fresh_path();
+    fs::create_dir(&run_dir).unwrap();
+    let inputs = br#"{"schema":"memory-lab.inputs.v1","suite_id":"correction-retraction-v1"}"#;
+    let results = br#"{"schema":"memory-lab.report.v1","hits":2,"total":2}"#;
+    let summary = b"# Summary\n\n2/2\n";
+    let src_snapshot = b"// bundled source snapshot\n";
+    let observations = br#"{"observations":[{"arm_name":"active-records","checkpoint_id":"cp-1","query_id":"city","correct":true},{"arm_name":"active-records","checkpoint_id":"cp-1","query_id":"color","correct":true}]}"#;
+    let policy_payload = "policy=active-records;budget=4096";
+
+    let manifest = format!(
+        r#"{{
+  "schema": "memory-lab.run-manifest.v1",
+  "run_id": "offline-cli-test-run",
+  "suite_id": "correction-retraction-v1",
+  "suite_digest_sha256": "{}",
+  "input_digest_sha256": "{}",
+  "scorer": {{"name": "replay-oracle", "revision": "v1", "status": "pinned"}},
+  "adapter": {{"name": "active-records", "revision": "v1", "status": "pinned"}},
+  "backend": {{"name": "synthetic", "revision": "v1", "status": "pinned"}},
+  "policy_config": {{
+    "policy_id": "active-records-default",
+    "canonical_payload": "{}",
+    "config_digest_sha256": "{}"
+  }},
+  "source_revision": {{"commit": "f36844ac0000", "dirty_worktree": false, "status": "clean_pinned"}},
+  "source_files": {{"src_snapshot.rs": "{}"}},
+  "preparation_state": "cold",
+  "measurement_boundary": "logical-e2e-v1",
+  "requested_bounds": {{"max_items": 256, "max_context_bytes": 4096, "max_time_ms": 5000}},
+  "execution_status": "complete",
+  "expected_observation_count": 2,
+  "claimed_summaries": [{{"arm_name": "active-records", "hits": 2, "total": 2}}],
+  "cost_accounting": {{
+    "stages": [],
+    "total_attempts": 2,
+    "failed_attempts": 0,
+    "timed_out_attempts": 0,
+    "rejected_attempts": 0,
+    "accepted_outcomes": 2,
+    "total_logical_ops_including_failures": 10,
+    "failed_logical_ops": 0,
+    "total_elapsed_micros_including_failures": {{"status": "unavailable", "reason": "deterministic_offline"}}
+  }},
+  "artifacts": [
+    {{"relative_path": "inputs.json", "sha256": "{}", "bytes": {}}},
+    {{"relative_path": "results.json", "sha256": "{}", "bytes": {}}},
+    {{"relative_path": "summary.md", "sha256": "{}", "bytes": {}}},
+    {{"relative_path": "COMPLETE", "sha256": "{}", "bytes": 0}}
+  ]
+}}"#,
+        sha256_hex(b"suite"),
+        sha256_hex(inputs),
+        policy_payload,
+        sha256_hex(policy_payload.as_bytes()),
+        sha256_hex(src_snapshot),
+        sha256_hex(inputs),
+        inputs.len(),
+        sha256_hex(results),
+        results.len(),
+        sha256_hex(summary),
+        summary.len(),
+        sha256_hex(b""),
+    );
+
+    fs::write(run_dir.join("run_manifest.json"), manifest).unwrap();
+    fs::write(run_dir.join("inputs.json"), inputs).unwrap();
+    fs::write(run_dir.join("results.json"), results).unwrap();
+    fs::write(run_dir.join("summary.md"), summary).unwrap();
+    fs::write(run_dir.join("src_snapshot.rs"), src_snapshot).unwrap();
+    fs::write(run_dir.join("observations.json"), observations).unwrap();
+    fs::write(run_dir.join("COMPLETE"), b"").unwrap();
+
+    let out_clean = fresh_path();
+    let res_clean = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+        .args(["verify-run-binding", "--run-dir"])
+        .arg(&run_dir)
+        .arg("--out")
+        .arg(&out_clean)
+        .output()
+        .unwrap();
+    assert!(
+        res_clean.status.success(),
+        "{}",
+        String::from_utf8_lossy(&res_clean.stderr)
+    );
+    let clean_json = fs::read_to_string(out_clean.join("results.json")).unwrap();
+    assert!(clean_json.contains("\"status\":\"verified_clean_pinned\""));
+    assert!(clean_json.contains("\"clean_pinned\":true"));
+
+    // Now tamper with summary.md and bundled src_snapshot.rs and verify offline CLI catches both!
+    fs::write(run_dir.join("summary.md"), b"# Tampered\n").unwrap();
+    fs::write(run_dir.join("src_snapshot.rs"), b"// modified\n").unwrap();
+    let out_tampered = fresh_path();
+    let res_tampered = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+        .args(["verify-run-binding", "--out"])
+        .arg(&out_tampered)
+        .arg("--run-dir")
+        .arg(&run_dir)
+        .output()
+        .unwrap();
+    assert!(
+        res_tampered.status.success(),
+        "{}",
+        String::from_utf8_lossy(&res_tampered.stderr)
+    );
+    let tampered_json = fs::read_to_string(out_tampered.join("results.json")).unwrap();
+    assert!(tampered_json.contains("\"status\":\"rejected_tampered\""));
+    assert!(tampered_json.contains("artifact_digest_mismatch"));
+    assert!(tampered_json.contains("source_digest_mismatch"));
+
+    fs::remove_dir_all(run_dir).unwrap();
+    fs::remove_dir_all(out_clean).unwrap();
+    fs::remove_dir_all(out_tampered).unwrap();
+}

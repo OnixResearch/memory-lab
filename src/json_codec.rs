@@ -6,10 +6,16 @@ use std::collections::BTreeMap;
 use std::fmt::Write as FmtWrite;
 
 use memory_lab::erratum::ErratumAnswer;
+use memory_lab::run_binding::{
+    ArmSummaryClaim, ArtifactBinding, ComponentIdentity, CostAccounting, ExecutionStatus,
+    IdentityStatus, PolicyConfigBinding, PreparationState, RetainedObservationRow, RunBounds,
+    RunManifest, SourceRevisionBinding, SourceRevisionStatus, StageCost, TelemetryValue,
+};
 use memory_lab::transcript::{
     AdapterAvailability, AdapterBounds, AdapterDescriptor, AdapterTranscript, ExecutionFailureKind,
     TranscriptOutcome, TranscriptResponse,
 };
+use memory_lab::Count;
 
 pub const MAX_TRANSCRIPT_BYTES: usize = 262_144;
 pub const MAX_JSON_DEPTH: usize = 16;
@@ -566,4 +572,436 @@ pub fn parse_adapter_transcript(raw: &[u8]) -> Result<AdapterTranscript, String>
         },
         responses,
     })
+}
+
+fn expect_bool(value: JsonValue, ctx: &str) -> Result<bool, String> {
+    match value {
+        JsonValue::Bool(b) => Ok(b),
+        _ => Err(format!("{ctx} must be a boolean")),
+    }
+}
+
+fn expect_opt_bool(value: JsonValue, ctx: &str) -> Result<Option<bool>, String> {
+    match value {
+        JsonValue::Null => Ok(None),
+        JsonValue::Bool(b) => Ok(Some(b)),
+        _ => Err(format!("{ctx} must be a boolean or null")),
+    }
+}
+
+fn decode_component_identity(value: JsonValue, ctx: &str) -> Result<ComponentIdentity, String> {
+    let mut obj = expect_object(value, ctx)?;
+    let name = expect_string(take_field(&mut obj, "name", ctx)?, &format!("{ctx}.name"))?;
+    let revision = expect_opt_string(
+        take_field(&mut obj, "revision", ctx)?,
+        &format!("{ctx}.revision"),
+    )?;
+    let status_s = expect_string(
+        take_field(&mut obj, "status", ctx)?,
+        &format!("{ctx}.status"),
+    )?;
+    let status = match status_s.as_str() {
+        "pinned" => IdentityStatus::Pinned,
+        "unknown" => IdentityStatus::Unknown,
+        other => return Err(format!("invalid {ctx}.status '{other}'")),
+    };
+    reject_extra_fields(&obj, ctx)?;
+    Ok(ComponentIdentity {
+        name,
+        revision,
+        status,
+    })
+}
+
+fn decode_telemetry_value(value: JsonValue, ctx: &str) -> Result<TelemetryValue, String> {
+    let mut obj = expect_object(value, ctx)?;
+    let status = expect_string(
+        take_field(&mut obj, "status", ctx)?,
+        &format!("{ctx}.status"),
+    )?;
+    match status.as_str() {
+        "observed" => {
+            let value = expect_uint(take_field(&mut obj, "value", ctx)?, &format!("{ctx}.value"))?;
+            let unit = expect_string(take_field(&mut obj, "unit", ctx)?, &format!("{ctx}.unit"))?;
+            let method = expect_string(
+                take_field(&mut obj, "method", ctx)?,
+                &format!("{ctx}.method"),
+            )?;
+            reject_extra_fields(&obj, ctx)?;
+            Ok(TelemetryValue::Observed {
+                value,
+                unit,
+                method,
+            })
+        }
+        "unavailable" => {
+            let reason = expect_string(
+                take_field(&mut obj, "reason", ctx)?,
+                &format!("{ctx}.reason"),
+            )?;
+            reject_extra_fields(&obj, ctx)?;
+            Ok(TelemetryValue::Unavailable { reason })
+        }
+        other => Err(format!("invalid telemetry status '{other}' in {ctx}")),
+    }
+}
+
+pub fn parse_run_manifest(raw: &[u8]) -> Result<RunManifest, String> {
+    let root_val = parse_json_bounded(raw)?;
+    let mut root = expect_object(root_val, "run_manifest")?;
+
+    let schema = expect_string(
+        take_field(&mut root, "schema", "run_manifest")?,
+        "run_manifest.schema",
+    )?;
+    let run_id = expect_string(
+        take_field(&mut root, "run_id", "run_manifest")?,
+        "run_manifest.run_id",
+    )?;
+    let suite_id = expect_string(
+        take_field(&mut root, "suite_id", "run_manifest")?,
+        "run_manifest.suite_id",
+    )?;
+    let suite_digest_sha256 = expect_string(
+        take_field(&mut root, "suite_digest_sha256", "run_manifest")?,
+        "run_manifest.suite_digest_sha256",
+    )?;
+    let input_digest_sha256 = expect_string(
+        take_field(&mut root, "input_digest_sha256", "run_manifest")?,
+        "run_manifest.input_digest_sha256",
+    )?;
+
+    let scorer = decode_component_identity(
+        take_field(&mut root, "scorer", "run_manifest")?,
+        "run_manifest.scorer",
+    )?;
+    let adapter = decode_component_identity(
+        take_field(&mut root, "adapter", "run_manifest")?,
+        "run_manifest.adapter",
+    )?;
+    let backend = decode_component_identity(
+        take_field(&mut root, "backend", "run_manifest")?,
+        "run_manifest.backend",
+    )?;
+
+    let mut cfg_obj = expect_object(
+        take_field(&mut root, "policy_config", "run_manifest")?,
+        "run_manifest.policy_config",
+    )?;
+    let policy_config = PolicyConfigBinding {
+        policy_id: expect_string(
+            take_field(&mut cfg_obj, "policy_id", "policy_config")?,
+            "policy_config.policy_id",
+        )?,
+        canonical_payload: expect_string(
+            take_field(&mut cfg_obj, "canonical_payload", "policy_config")?,
+            "policy_config.canonical_payload",
+        )?,
+        config_digest_sha256: expect_string(
+            take_field(&mut cfg_obj, "config_digest_sha256", "policy_config")?,
+            "policy_config.config_digest_sha256",
+        )?,
+    };
+    reject_extra_fields(&cfg_obj, "policy_config")?;
+
+    let mut rev_obj = expect_object(
+        take_field(&mut root, "source_revision", "run_manifest")?,
+        "run_manifest.source_revision",
+    )?;
+    let rev_status_s = expect_string(
+        take_field(&mut rev_obj, "status", "source_revision")?,
+        "source_revision.status",
+    )?;
+    let source_revision = SourceRevisionBinding {
+        commit: expect_opt_string(
+            take_field(&mut rev_obj, "commit", "source_revision")?,
+            "source_revision.commit",
+        )?,
+        dirty_worktree: expect_opt_bool(
+            take_field(&mut rev_obj, "dirty_worktree", "source_revision")?,
+            "source_revision.dirty_worktree",
+        )?,
+        status: match rev_status_s.as_str() {
+            "clean_pinned" => SourceRevisionStatus::CleanPinned,
+            "dirty_worktree" => SourceRevisionStatus::DirtyWorktree,
+            "unknown" => SourceRevisionStatus::Unknown,
+            other => return Err(format!("invalid source_revision.status '{other}'")),
+        },
+    };
+    reject_extra_fields(&rev_obj, "source_revision")?;
+
+    let src_files_obj = expect_object(
+        take_field(&mut root, "source_files", "run_manifest")?,
+        "run_manifest.source_files",
+    )?;
+    let mut source_files = BTreeMap::new();
+    for (k, v) in src_files_obj {
+        let sha = expect_string(v, &format!("source_files.{k}"))?;
+        source_files.insert(k, sha);
+    }
+
+    let prep_s = expect_string(
+        take_field(&mut root, "preparation_state", "run_manifest")?,
+        "run_manifest.preparation_state",
+    )?;
+    let preparation_state = match prep_s.as_str() {
+        "cold" => PreparationState::Cold,
+        "warm" => PreparationState::Warm,
+        other => return Err(format!("invalid preparation_state '{other}'")),
+    };
+    let measurement_boundary = expect_string(
+        take_field(&mut root, "measurement_boundary", "run_manifest")?,
+        "run_manifest.measurement_boundary",
+    )?;
+
+    let mut bounds_obj = expect_object(
+        take_field(&mut root, "requested_bounds", "run_manifest")?,
+        "run_manifest.requested_bounds",
+    )?;
+    let requested_bounds = RunBounds {
+        max_items: expect_uint(
+            take_field(&mut bounds_obj, "max_items", "requested_bounds")?,
+            "requested_bounds.max_items",
+        )?,
+        max_context_bytes: expect_uint(
+            take_field(&mut bounds_obj, "max_context_bytes", "requested_bounds")?,
+            "requested_bounds.max_context_bytes",
+        )?,
+        max_time_ms: expect_uint(
+            take_field(&mut bounds_obj, "max_time_ms", "requested_bounds")?,
+            "requested_bounds.max_time_ms",
+        )?,
+    };
+    reject_extra_fields(&bounds_obj, "requested_bounds")?;
+
+    let exec_s = expect_string(
+        take_field(&mut root, "execution_status", "run_manifest")?,
+        "run_manifest.execution_status",
+    )?;
+    let execution_status = match exec_s.as_str() {
+        "complete" => ExecutionStatus::Complete,
+        "partial" => ExecutionStatus::Partial,
+        "failed" => ExecutionStatus::Failed,
+        "unavailable" => ExecutionStatus::Unavailable,
+        "timed_out" => ExecutionStatus::TimedOut,
+        other => return Err(format!("invalid execution_status '{other}'")),
+    };
+
+    let expected_observation_count = expect_uint(
+        take_field(&mut root, "expected_observation_count", "run_manifest")?,
+        "run_manifest.expected_observation_count",
+    )? as usize;
+
+    let claimed_items = match take_field(&mut root, "claimed_summaries", "run_manifest")? {
+        JsonValue::Array(items) => items,
+        _ => return Err("run_manifest.claimed_summaries must be an array".into()),
+    };
+    let mut claimed_summaries = Vec::with_capacity(claimed_items.len());
+    for (i, item) in claimed_items.into_iter().enumerate() {
+        let ctx = format!("claimed_summaries[{i}]");
+        let mut obj = expect_object(item, &ctx)?;
+        let arm_name = expect_string(
+            take_field(&mut obj, "arm_name", &ctx)?,
+            &format!("{ctx}.arm_name"),
+        )?;
+        let hits =
+            expect_uint(take_field(&mut obj, "hits", &ctx)?, &format!("{ctx}.hits"))? as usize;
+        let total = expect_uint(
+            take_field(&mut obj, "total", &ctx)?,
+            &format!("{ctx}.total"),
+        )? as usize;
+        reject_extra_fields(&obj, &ctx)?;
+        claimed_summaries.push(ArmSummaryClaim {
+            arm_name,
+            accuracy: Count { hits, total },
+        });
+    }
+
+    let mut cost_obj = expect_object(
+        take_field(&mut root, "cost_accounting", "run_manifest")?,
+        "run_manifest.cost_accounting",
+    )?;
+    let stage_items = match take_field(&mut cost_obj, "stages", "cost_accounting")? {
+        JsonValue::Array(items) => items,
+        _ => return Err("cost_accounting.stages must be an array".into()),
+    };
+    let mut stages = Vec::with_capacity(stage_items.len());
+    for (i, item) in stage_items.into_iter().enumerate() {
+        let ctx = format!("cost_accounting.stages[{i}]");
+        let mut obj = expect_object(item, &ctx)?;
+        let stage = StageCost {
+            stage: expect_string(
+                take_field(&mut obj, "stage", &ctx)?,
+                &format!("{ctx}.stage"),
+            )?,
+            logical_ops: decode_telemetry_value(
+                take_field(&mut obj, "logical_ops", &ctx)?,
+                &format!("{ctx}.logical_ops"),
+            )?,
+            serialized_bytes: decode_telemetry_value(
+                take_field(&mut obj, "serialized_bytes", &ctx)?,
+                &format!("{ctx}.serialized_bytes"),
+            )?,
+            physical_storage_write_bytes: decode_telemetry_value(
+                take_field(&mut obj, "physical_storage_write_bytes", &ctx)?,
+                &format!("{ctx}.physical_storage_write_bytes"),
+            )?,
+            resident_memory_bytes: decode_telemetry_value(
+                take_field(&mut obj, "resident_memory_bytes", &ctx)?,
+                &format!("{ctx}.resident_memory_bytes"),
+            )?,
+            model_tokens_in: decode_telemetry_value(
+                take_field(&mut obj, "model_tokens_in", &ctx)?,
+                &format!("{ctx}.model_tokens_in"),
+            )?,
+            model_tokens_out: decode_telemetry_value(
+                take_field(&mut obj, "model_tokens_out", &ctx)?,
+                &format!("{ctx}.model_tokens_out"),
+            )?,
+            energy_millijoules: decode_telemetry_value(
+                take_field(&mut obj, "energy_millijoules", &ctx)?,
+                &format!("{ctx}.energy_millijoules"),
+            )?,
+            elapsed_micros: decode_telemetry_value(
+                take_field(&mut obj, "elapsed_micros", &ctx)?,
+                &format!("{ctx}.elapsed_micros"),
+            )?,
+        };
+        reject_extra_fields(&obj, &ctx)?;
+        stages.push(stage);
+    }
+    let cost_accounting = CostAccounting {
+        stages,
+        total_attempts: expect_uint(
+            take_field(&mut cost_obj, "total_attempts", "cost_accounting")?,
+            "cost_accounting.total_attempts",
+        )?,
+        failed_attempts: expect_uint(
+            take_field(&mut cost_obj, "failed_attempts", "cost_accounting")?,
+            "cost_accounting.failed_attempts",
+        )?,
+        timed_out_attempts: expect_uint(
+            take_field(&mut cost_obj, "timed_out_attempts", "cost_accounting")?,
+            "cost_accounting.timed_out_attempts",
+        )?,
+        rejected_attempts: expect_uint(
+            take_field(&mut cost_obj, "rejected_attempts", "cost_accounting")?,
+            "cost_accounting.rejected_attempts",
+        )?,
+        accepted_outcomes: expect_uint(
+            take_field(&mut cost_obj, "accepted_outcomes", "cost_accounting")?,
+            "cost_accounting.accepted_outcomes",
+        )?,
+        total_logical_ops_including_failures: expect_uint(
+            take_field(
+                &mut cost_obj,
+                "total_logical_ops_including_failures",
+                "cost_accounting",
+            )?,
+            "cost_accounting.total_logical_ops_including_failures",
+        )?,
+        failed_logical_ops: expect_uint(
+            take_field(&mut cost_obj, "failed_logical_ops", "cost_accounting")?,
+            "cost_accounting.failed_logical_ops",
+        )?,
+        total_elapsed_micros_including_failures: decode_telemetry_value(
+            take_field(
+                &mut cost_obj,
+                "total_elapsed_micros_including_failures",
+                "cost_accounting",
+            )?,
+            "cost_accounting.total_elapsed_micros_including_failures",
+        )?,
+    };
+    reject_extra_fields(&cost_obj, "cost_accounting")?;
+
+    let art_items = match take_field(&mut root, "artifacts", "run_manifest")? {
+        JsonValue::Array(items) => items,
+        _ => return Err("run_manifest.artifacts must be an array".into()),
+    };
+    let mut artifacts = Vec::with_capacity(art_items.len());
+    for (i, item) in art_items.into_iter().enumerate() {
+        let ctx = format!("artifacts[{i}]");
+        let mut obj = expect_object(item, &ctx)?;
+        let art = ArtifactBinding {
+            relative_path: expect_string(
+                take_field(&mut obj, "relative_path", &ctx)?,
+                &format!("{ctx}.relative_path"),
+            )?,
+            sha256: expect_string(
+                take_field(&mut obj, "sha256", &ctx)?,
+                &format!("{ctx}.sha256"),
+            )?,
+            bytes: expect_uint(
+                take_field(&mut obj, "bytes", &ctx)?,
+                &format!("{ctx}.bytes"),
+            )?,
+        };
+        reject_extra_fields(&obj, &ctx)?;
+        artifacts.push(art);
+    }
+
+    reject_extra_fields(&root, "run_manifest")?;
+
+    Ok(RunManifest {
+        schema,
+        run_id,
+        suite_id,
+        suite_digest_sha256,
+        input_digest_sha256,
+        scorer,
+        adapter,
+        backend,
+        policy_config,
+        source_revision,
+        source_files,
+        preparation_state,
+        measurement_boundary,
+        requested_bounds,
+        execution_status,
+        expected_observation_count,
+        claimed_summaries,
+        cost_accounting,
+        artifacts,
+    })
+}
+
+pub fn parse_retained_observations(raw: &[u8]) -> Result<Vec<RetainedObservationRow>, String> {
+    let val = parse_json_bounded(raw)?;
+    let mut root = expect_object(val, "observations")?;
+    let rows_val = take_field(&mut root, "observations", "observations")?;
+    reject_extra_fields(&root, "observations")?;
+    let items = match rows_val {
+        JsonValue::Array(items) => items,
+        _ => return Err("observations.observations must be an array".into()),
+    };
+    let mut out = Vec::with_capacity(items.len());
+    for (i, item) in items.into_iter().enumerate() {
+        let ctx = format!("observations[{i}]");
+        let mut obj = expect_object(item, &ctx)?;
+        let arm_name = expect_string(
+            take_field(&mut obj, "arm_name", &ctx)?,
+            &format!("{ctx}.arm_name"),
+        )?;
+        let checkpoint_id = expect_string(
+            take_field(&mut obj, "checkpoint_id", &ctx)?,
+            &format!("{ctx}.checkpoint_id"),
+        )?;
+        let query_id = expect_string(
+            take_field(&mut obj, "query_id", &ctx)?,
+            &format!("{ctx}.query_id"),
+        )?;
+        let correct = expect_bool(
+            take_field(&mut obj, "correct", &ctx)?,
+            &format!("{ctx}.correct"),
+        )?;
+        reject_extra_fields(&obj, &ctx)?;
+        out.push(RetainedObservationRow {
+            arm_name,
+            checkpoint_id,
+            query_id,
+            correct,
+        });
+    }
+    Ok(out)
 }

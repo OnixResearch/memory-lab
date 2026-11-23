@@ -1,0 +1,129 @@
+{
+  "schema": "memory-lab.curator-evidence.v1",
+  "scope": "deterministic model-free opt-in flag-and-curator vs direct working-writer comparison (issue #18); no LangSmith/Notion/Slack or paid accounts required",
+  "suite_id": "flag-curator-vs-direct-write-v1",
+  "source_revision": null,
+  "source_identity": "sha256 of the exact tested source files below",
+  "source_files": {
+    "Cargo.lock": "20d4a4601f745a8073babb5d4621ae6e7a9ebedcf1b8866fd3773165507dd388",
+    "Cargo.toml": "7d02256cd568ac7bbe18abade0c359b1ff3d236b9907dfa87936e9bf045a594e",
+    "flake.lock": "c545c139b85b410770113109201ea6cba0481d0b931feaeaca485d9cd6515907",
+    "flake.nix": "be09753ce26fdcb1f0877c1b132c33da162eeb241c9d56fe96a71a35c7c97405",
+    "rust-toolchain.toml": "b323b19900e4b811af0a8facce5ec11249ed135ae5a46ff5c0be90067521e11f",
+    "src/action_outcome.rs": "7af2d18487cf78f3cf6e95e6a496550acd168f2ad89e91016e183c85a2aa402c",
+    "src/action_outcome_adapters.rs": "34c4685f1bd1feea45264d55e9ab211886316dca07a658f4f5779c58b6035a3f",
+    "src/action_outcome_fixture.rs": "fed994f9495879e2be15d6dafc503e4decb735f1d7aadc2576aea37da74ae7ea",
+    "src/adapters.rs": "95dd840d7ac82c260c4a5047555374329caecbc88a9a5204162ce8778130e7ad",
+    "src/bitemporal.rs": "037d8d909b755202b1e55d1a1d8e87cfb85856401fbec46debd12f2b1978eac4",
+    "src/bitemporal_adapters.rs": "2dc80edb6ab65c12ae89e86722dcbccd4e493629253280216772b397fdb633be",
+    "src/bitemporal_fixture.rs": "4a45a0b89508f0a2b38f0da26b727c1574ccb92870d906f984b7af1c7350ec22",
+    "src/bitemporal_oracle.rs": "9c97b26a828bb24cd70d941110201add921d4cda4dfae13ef58d812ad9015c40",
+    "src/compaction.rs": "4361873f19c9ccff1dd5c9c8795d6f1b3a0e7589e43672d9565c39ccd5344bfd",
+    "src/compaction_adapters.rs": "de3f2e458778ced1777429d072e12a6c21fbe1b520ffe228236fa0f8f05da132",
+    "src/compaction_fixture.rs": "0373de0ac252b0a83351c378a572dda93840283692be382b4f81c44d4cede6f3",
+    "src/curator.rs": "b351132a5dc6d59348476fae6c87611c07879ebf65ac2e2b32403f0ef5fe8d8b",
+    "src/curator_adapters.rs": "036cf2f60cb41208e04f2eb99df8037f904d4f9dd50400df25d5ffbd4eea5d10",
+    "src/curator_fixture.rs": "ff57133d1a64e243019cd29eb81a6d4db54860d122295bc95614371eea80dbea",
+    "src/erratum.rs": "7ad2b2ade32dec41bf8b8e1e9497df9437c0e9ff78967061746e3f6103ee47ec",
+    "src/erratum_adapters.rs": "ee226b04d802b45c8dcaeebdc748c744dc1112d5bb4b72b069c1396fec3a5079",
+    "src/erratum_fixture.rs": "14e857d7c00a7102f12c715788598955de4e16e48a9b8464d7f9a5e2a3cd2467",
+    "src/erratum_oracle.rs": "967a862fd4d60d178b54ca523d81e9d47700f29d05eafdfc8a4017616fb0241e",
+    "src/fixture.rs": "f0e6778604caf072901cf19a7bf871cf9b1f2df2e2747c50ce4cc9b74287decd",
+    "src/json_codec.rs": "f2915c3c6be3de78873c331517d2855c1564d15fd32950ef55e5c23023c6ba2b",
+    "src/lib.rs": "88e2a57e7dfc75b56299b51e610a2781e8cc69a19eff65fc19de7d7f3b012a46",
+    "src/main.rs": "c414c9677daa2447cf888e1de2e9ff9e8793ec37ce449d246de37f27a8945410",
+    "src/oracle.rs": "c4e82b2c8fa15108bae2d49dc57768b6893e926e53ae2782c73e006e835b236c",
+    "src/render.rs": "ac8927ca6d43a0acf802b69a4e46f52374d3a0677d9a22c120c9ad5e4a07265d",
+    "src/render_core_suites.rs": "589bcc0b6131f0fad0150f3226c9bae45d1334324dcf4d3ed068d1f5bfe52103",
+    "src/retrieval_reader.rs": "5f49f50445ff003b346017e8409db3819e0197550ad1c967c87a4525d78d6052",
+    "src/retrieval_reader_adapters.rs": "1c806066cf77952142b559ecc653e91af755342bb13581b8144f1161b2c5b48c",
+    "src/retrieval_reader_fixture.rs": "d2649d88063733141e55d790e70374b2755ffbdb30eb35bc8c3f5c97bca97162",
+    "src/run_binding.rs": "70504afd77927b6dce5584086c18ffbc23a972b486f02cf3bebfa5ad5b064c8f",
+    "src/sha256.rs": "d4e8a8154f9c65934ad68b1441b644063ea3a84f41e5e23fb5c100169ed99ce3",
+    "src/transcript.rs": "202cbf712e9a6735c51460d5e78b4937af7b718e405218622fbe3edfa706f37a",
+    "tests/action_outcome.rs": "07aae6e1aa974bfceaf0128278013c8e0100edbdc4cf8572cd06e3916845a376",
+    "tests/benchmark.rs": "51fd4852c3f56d86bef6fbb7cb063019717156602986df02c2bd54bc2119c99c",
+    "tests/bitemporal.rs": "4c9a806a6af9dc5b49cfb8c18d7b589514b137806397750d469e1ba24392487e",
+    "tests/cli.rs": "28649ef798cc39acdfdce3f91da904e9ec98ecb58a0ffea23c3bd009aae1d9b4",
+    "tests/compaction.rs": "e8b28de1891af6d363b82e0ecbf6e61945946054dcd3e37f5a40054ac862d900",
+    "tests/curator.rs": "f822e40a79e7cfe1084e217f94746ccd7ae81fe5757efabe2db02306b4cb3211",
+    "tests/retrieval_reader.rs": "19d29b2cae4b60b37c10292075443ab6226bf47bff02b72b9bcb87335830b850",
+    "tests/rsi_erratum.rs": "5e08307702a0b3fdb30cc1678d9b712b0aa3446b5a3ffa59bf14a2bbcfbb6fdc",
+    "tests/run_binding.rs": "341e96c76e143b52c932e1e20891df0e3b61d94e6ec8564968466ab01f451f23"
+  },
+  "rustc": "rustc 1.85.1 (4eb161250 2025-03-15)",
+  "cargo": "cargo 1.85.1 (d73d2caf9 2024-12-31)",
+  "nix": "nix (Nix) 2.36.0",
+  "checks": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--all-targets"
+      ],
+      "exit_code": 0,
+      "tests_passed": 41
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--doc"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "nix",
+        "flake",
+        "check",
+        "--no-update-lock-file",
+        "--option",
+        "builders",
+        ""
+      ],
+      "exit_code": 0
+    }
+  ],
+  "determinism_checks": {
+    "seed_benchmark_matches_bootstrap_sha256": true,
+    "rsi_erratum_benchmark_matches_retained_sha256": true,
+    "bitemporal_benchmark_matches_retained_sha256": true,
+    "curator_benchmark_2run_byte_identical": true,
+    "complete_marker_empty_and_last": true
+  },
+  "artifact_sha256": {
+    "README.md": "7e4a36b84b1d6bc91682c57dd2ea3462ea51b2c5b51642f3aa5f50999795d0a8",
+    "benchmark/COMPLETE": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "benchmark/inputs.json": "04b526574c99f4c880acbafd7e254eb0dc1d8f71caeffa9edc82430a608acce4",
+    "benchmark/results.json": "cfce07f06296a8602763289f963b7bae2454b050e54c8cf07996a15a889ae24f",
+    "benchmark/summary.md": "5889ac9a3f0530e2611c39f99ae5cfe2b8f4380475e5a82deb89402f9a1bb3e7"
+  }
+}
