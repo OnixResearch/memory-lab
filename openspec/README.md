@@ -36,5 +36,7 @@ The pinned external-adapter and learned/self-improving memory comparison contrac
 - [`meta-ram-comparison`](changes/meta-ram-comparison/proposal.md)
 - [`memorilla-adapter-comparison`](changes/memorilla-adapter-comparison/proposal.md)
 - [`cognee-adapter-comparison`](changes/cognee-adapter-comparison/proposal.md)
+The fast-weight Titans/TTT sidecar vs Mneme retractable memory and CLS hybrid benchmark (#25) lives in:
+- [`fast-weight-sidecar-vs-mneme-retraction`](changes/fast-weight-sidecar-vs-mneme-retraction/proposal.md)
 Changes remain active until their acceptance checks have retained evidence. Code
 existence, planned CI, and issue creation do not complete a verification task.

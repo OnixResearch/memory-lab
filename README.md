@@ -36,6 +36,7 @@ checkpoint: a changing city, an unaffected color, and a missing fact.
 | Meta RAM Self-Improving Memory attribution (`meta-ram-comparison-v1`, #14) | Implemented: disjoint development/selection/final splits with factorized 2x2 harness-vs-distilled attribution decomposition (`harness_only`, `distilled_only`, `combined`, `interaction`), discover/demonstrate/distill phase cost accounting, `OnixResearch/rsi-lab#104` training boundary, and unavailable live distilled-weights arm |
 | Pinned Memorilla learned-memory-token adapter (`memorilla-adapter-comparison-v1`, #16) | Implemented: bounded contract harnesses referencing `snap-stanford/memorilla` and `memorilla/Memorilla-Qwen3-8B` (`arXiv:2610.21375`), strict `#9` two-phase question-blind corpus-only prep SHA-256 digests, static-token vs re-encode-on-change staleness/cost/break-even comparison, capability honesty, and unavailable live GPU runtime arm |
 | Pinned Cognee Postgres/pgvector adapter (`cognee-adapter-comparison-v1`, #17) | Implemented: bounded contract harnesses pinned to `topoteretes/cognee@1961133d0c68b450fe8e71941a756371e94f7c04` (`postgres_demo/adapter.py`, `PGVectorAdapter.py`, `RDFLibOntologyResolver.py`), no-ontology vs user-supplied RDF ontology conditions, explicit `required_non_postgres_graph_store`/`required_hosted_model` flags, lab-oracle authority excluding upstream BEAM/LoCoMo rubrics, retry/failure stage accounting, and unavailable live runtime arm |
+| Fast-weight Titans/TTT sidecars vs Mneme retractable memory (`fast-weight-sidecar-vs-mneme-v1`, #25) | Implemented (default-off bounded contract harness, `synthetic_contract_fixture: true`, `phenomenal_consciousness_claim: false`): miniature pure-Rust Titans/TTT residual fast-weight sidecar (`Gate = 0.0` init, momentum surprise gradients, adaptive forgetting, `||ΔW||_F`, `<= 1e-12` independent scalar reference parity) vs Mneme retractable store vs CLS hybrid across Stage 1 plumbing, Stage 2 `k ∈ {0, 20, 100, 300}` stability–plasticity curve, Stage 3 selective retraction/collateral damage, 8 executable negative controls, and explicit `unavailable_hardware_runtime` separation |
 | Bounded adapter transcript contract (`memory-lab.adapter-transcript.v1`) | Implemented: strict bounded JSON validation and qualification gates against the independent erratum oracle |
 | Per-query results and exact metric counts | Written to a new output directory |
 | Live external native binary, database, Python, and model-weight execution | Explicitly separated as `executed_native_binary` / `unavailable_external_runtime` (`unavailable` offline); bounded contract harnesses do not claim live external runtime execution |
@@ -73,6 +74,7 @@ cargo run --locked -- memento-casebank-benchmark --out runs/memento-casebank-bas
 cargo run --locked -- meta-ram-benchmark --out runs/meta-ram-baseline
 cargo run --locked -- memorilla-adapter-benchmark --out runs/memorilla-adapter-baseline
 cargo run --locked -- cognee-adapter-benchmark --out runs/cognee-adapter-baseline
+cargo run --locked -- benchmark-fast-weight-sidecars --out runs/fast-weight-sidecars-baseline
 ```
 
 The output directory must not exist. A successful command creates
@@ -133,7 +135,8 @@ source/artifact manifests. Additional retained deterministic evidence covers
 [pinned Memento case-bank comparison (#13)](evidence/memento-casebank-comparison/README.md),
 [Meta RAM Self-Improving Memory attribution (#14)](evidence/meta-ram-comparison/README.md),
 [pinned Memorilla learned-memory-token comparison (#16)](evidence/memorilla-adapter-comparison/README.md),
-and [pinned Cognee Postgres/pgvector comparison (#17)](evidence/cognee-adapter-comparison/README.md).
+[pinned Cognee Postgres/pgvector comparison (#17)](evidence/cognee-adapter-comparison/README.md),
+and [fast-weight Titans/TTT sidecars vs Mneme retractable memory (#25)](evidence/fast-weight-vs-retractable/README.md).
 These offline runs retain deterministic synthetic controls and bounded contract
 harnesses; live external native binaries, database servers, Python adapters,
 and model checkpoints remain explicitly separated as `executed_native_binary` or

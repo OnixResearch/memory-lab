@@ -661,3 +661,54 @@ fn batch3_benchmarks_are_2run_byte_identical_empty_complete_no_home_leak_and_no_
         fs::remove_dir_all(run2).unwrap();
     }
 }
+
+#[test]
+fn fast_weight_sidecars_cli_is_2run_byte_identical_empty_complete_no_home_leak_and_no_overwrite() {
+    let run1 = fresh_path();
+    let run2 = fresh_path();
+    for dir in [&run1, &run2] {
+        let out = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+            .args(["benchmark-fast-weight-sidecars", "--out"])
+            .arg(dir)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "benchmark-fast-weight-sidecars failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    for name in ["inputs.json", "results.json", "summary.md", "COMPLETE"] {
+        let b1 = fs::read(run1.join(name)).unwrap();
+        let b2 = fs::read(run2.join(name)).unwrap();
+        assert_eq!(b1, b2, "benchmark-fast-weight-sidecars mismatch in {name}");
+        assert!(
+            !String::from_utf8_lossy(&b1).contains("/home/"),
+            "benchmark-fast-weight-sidecars {name} leaked /home/ path"
+        );
+    }
+    assert!(fs::read(run1.join("COMPLETE")).unwrap().is_empty());
+
+    let results = fs::read_to_string(run1.join("results.json")).unwrap();
+    assert!(results.contains("\"schema\":\"memory-lab.fast-weight-sidecar-report.v1\""));
+    assert!(results.contains("\"suite_id\":\"fast-weight-sidecar-vs-mneme-v1\""));
+    assert!(results.contains("\"synthetic_contract_fixture\":true"));
+    assert!(results.contains("\"phenomenal_consciousness_claim\":false"));
+    assert!(results.contains("\"execution_boundary\":\"bounded_contract_harness\""));
+    assert!(results.contains("\"execution_boundary\":\"unavailable_hardware_runtime\""));
+    assert!(results.contains("\"parity_passed\":true"));
+
+    let overwrite = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+        .args(["benchmark-fast-weight-sidecars", "--out"])
+        .arg(&run1)
+        .output()
+        .unwrap();
+    assert!(
+        !overwrite.status.success(),
+        "benchmark-fast-weight-sidecars overwrote existing dir"
+    );
+
+    fs::remove_dir_all(run1).unwrap();
+    fs::remove_dir_all(run2).unwrap();
+}

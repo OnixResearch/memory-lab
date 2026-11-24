@@ -26,6 +26,7 @@ pub mod erratum;
 pub mod erratum_adapters;
 pub mod erratum_fixture;
 mod erratum_oracle;
+pub mod fast_weight_sidecars;
 pub mod fixture;
 pub mod graphiti_adapter;
 pub mod graphiti_adapter_adapters;

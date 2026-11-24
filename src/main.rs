@@ -5,6 +5,7 @@ mod render;
 mod render_batch2;
 mod render_batch3;
 mod render_core_suites;
+mod render_fast_weight;
 
 use std::collections::BTreeMap;
 use std::env;
@@ -21,6 +22,7 @@ use memory_lab::compaction::evaluate_compaction;
 use memory_lab::corpus_prep::evaluate_corpus_prep;
 use memory_lab::curator::evaluate_curator;
 use memory_lab::erratum::evaluate_erratum;
+use memory_lab::fast_weight_sidecars::{default_fast_weight_suite, evaluate_fast_weight_sidecars};
 use memory_lab::graphiti_adapter::evaluate_graphiti;
 use memory_lab::label_filtered_ann::evaluate_label_filtered_ann;
 use memory_lab::memento_casebank::evaluate_memento;
@@ -78,8 +80,11 @@ use crate::render_core_suites::{
     single_verification_inputs_json, single_verification_report_json,
     single_verification_summary_markdown,
 };
+use crate::render_fast_weight::{
+    fast_weight_inputs_json, fast_weight_report_json, fast_weight_summary_markdown,
+};
 
-const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
+const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab benchmark-fast-weight-sidecars --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
 
 enum Command {
     Help,
@@ -103,6 +108,7 @@ enum Command {
     MetaRamBenchmark(PathBuf),
     MemorillaAdapterBenchmark(PathBuf),
     CogneeAdapterBenchmark(PathBuf),
+    BenchmarkFastWeightSidecars(PathBuf),
 }
 
 fn is_valid_path_arg(arg: &str) -> bool {
@@ -220,6 +226,13 @@ fn parse(args: &[String]) -> Result<Command, String> {
         {
             Ok(Command::CogneeAdapterBenchmark(PathBuf::from(path)))
         }
+        [command, flag, path]
+            if command == "benchmark-fast-weight-sidecars"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::BenchmarkFastWeightSidecars(PathBuf::from(path)))
+        }
         [command, flag1, val1, flag2, val2] if command == "verify-run-binding" => {
             if flag1 == "--run-dir"
                 && flag2 == "--out"
@@ -309,6 +322,7 @@ fn main() -> ExitCode {
         Command::MetaRamBenchmark(path) => meta_ram_benchmark(&path),
         Command::MemorillaAdapterBenchmark(path) => memorilla_adapter_benchmark(&path),
         Command::CogneeAdapterBenchmark(path) => cognee_adapter_benchmark(&path),
+        Command::BenchmarkFastWeightSidecars(path) => benchmark_fast_weight_sidecars(&path),
     };
     match result {
         Ok(summary) => {
@@ -778,6 +792,24 @@ fn cognee_adapter_benchmark(path: &Path) -> Result<String, String> {
     Ok(summary)
 }
 
+fn benchmark_fast_weight_sidecars(path: &Path) -> Result<String, String> {
+    let suite = default_fast_weight_suite();
+    let report = evaluate_fast_weight_sidecars(&suite)?;
+    let inputs = fast_weight_inputs_json(&suite)?;
+    let results = fast_weight_report_json(&report)?;
+    let summary = fast_weight_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
 fn answer_json(answer: &Answer) -> String {
     let (status, values) = match answer {
         Answer::Unknown => ("unknown", Vec::new()),
@@ -919,6 +951,8 @@ mod tests {
             vec!["meta-ram-benchmark", "--out", "--bad"],
             vec!["memorilla-adapter-benchmark", "--out", "--bad"],
             vec!["cognee-adapter-benchmark", "--out", "--bad"],
+            vec!["benchmark-fast-weight-sidecars", "--out", "--bad"],
+            vec!["benchmark-fast-weight-sidecars", "--out", "dir", "--extra"],
             vec!["validate-adapter-transcript", "--input", "a.json"],
             vec![
                 "validate-adapter-transcript",
