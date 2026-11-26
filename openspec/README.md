@@ -40,5 +40,7 @@ The fast-weight Titans/TTT sidecar vs Mneme retractable memory and CLS hybrid be
 - [`fast-weight-sidecar-vs-mneme-retraction`](changes/fast-weight-sidecar-vs-mneme-retraction/proposal.md)
 The Shelley-style automatic compaction comparison (#21, default-off) lives in:
 - [`shelley-auto-compaction-comparison`](changes/shelley-auto-compaction-comparison/proposal.md)
+The RWKV-style retrievability/decay predictor comparison (#22, default-off) lives in:
+- [`rwkv-retrievability-decay-comparison`](changes/rwkv-retrievability-decay-comparison/proposal.md)
 Changes remain active until their acceptance checks have retained evidence. Code
 existence, planned CI, and issue creation do not complete a verification task.

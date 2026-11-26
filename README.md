@@ -38,6 +38,7 @@ checkpoint: a changing city, an unaffected color, and a missing fact.
 | Pinned Cognee Postgres/pgvector adapter (`cognee-adapter-comparison-v1`, #17) | Implemented: bounded contract harnesses pinned to `topoteretes/cognee@1961133d0c68b450fe8e71941a756371e94f7c04` (`postgres_demo/adapter.py`, `PGVectorAdapter.py`, `RDFLibOntologyResolver.py`), no-ontology vs user-supplied RDF ontology conditions, explicit `required_non_postgres_graph_store`/`required_hosted_model` flags, lab-oracle authority excluding upstream BEAM/LoCoMo rubrics, retry/failure stage accounting, and unavailable live runtime arm |
 | Fast-weight Titans/TTT sidecars vs Mneme retractable memory (`fast-weight-sidecar-vs-mneme-v1`, #25) | Implemented (default-off bounded contract harness, `synthetic_contract_fixture: true`, `phenomenal_consciousness_claim: false`): miniature pure-Rust Titans/TTT residual fast-weight sidecar (`Gate = 0.0` init, momentum surprise gradients, adaptive forgetting, `||ΔW||_F`, `<= 1e-12` independent scalar reference parity) vs Mneme retractable store vs CLS hybrid across Stage 1 plumbing, Stage 2 `k ∈ {0, 20, 100, 300}` stability–plasticity curve, Stage 3 selective retraction/collateral damage, 8 executable negative controls, and explicit `unavailable_hardware_runtime` separation |
 | Shelley-style automatic compaction (`shelley-auto-compaction-v1`, #21) | Implemented (default-off bounded contract harness grounded in `blog.exe.dev/compaction`, `ShelleyCompactionConfig::default().enabled == false`): automatic context-threshold nudge & compaction-in-place (tool-output trimming, squished summaries with archival pointers, linter bounds + retry rounds, pinned invariants, and retraction-tombstone propagation) vs naive summary carry-over (stale-summary poisoning / zombie facts), `#15` single-action/periodic controls, full-history quadratic-cost control, 6 executable negative controls, and explicit `unavailable_external_runtime` separation |
+| RWKV-style retrievability & decay predictor (`rwkv-retrievability-decay-v1`, #22) | Implemented (default-off bounded contract harness, `RwkvRetrievabilityConfig::default().enabled == false`): pure-Rust 4-channel RWKV WKV recurrent state predictor calibrated on a disjoint synthetic split vs deterministic `fsrs_power_law`, `recency_lru`, `frequency_lfu`, untrained/no-retraction-guard negative controls (`rwkv_retrievability_untrained`, `rwkv_retrievability_no_retraction_guard`), matched retention-capacity budgets (`max_retained_items` / `max_retained_bytes`), Brier/log-loss/ECE calibration, per-item state & eviction-op accounting, 6 executable negative controls, and explicit `unavailable_external_runtime` separation (`PantsuThief` X post `2026-11-19` non-gating related work) |
 | Bounded adapter transcript contract (`memory-lab.adapter-transcript.v1`) | Implemented: strict bounded JSON validation and qualification gates against the independent erratum oracle |
 | Per-query results and exact metric counts | Written to a new output directory |
 | Live external native binary, database, Python, and model-weight execution | Explicitly separated as `executed_native_binary` / `unavailable_external_runtime` (`unavailable` offline); bounded contract harnesses do not claim live external runtime execution |
@@ -77,6 +78,7 @@ cargo run --locked -- meta-ram-benchmark --out runs/meta-ram-baseline
 cargo run --locked -- memorilla-adapter-benchmark --out runs/memorilla-adapter-baseline
 cargo run --locked -- cognee-adapter-benchmark --out runs/cognee-adapter-baseline
 cargo run --locked -- benchmark-fast-weight-sidecars --out runs/fast-weight-sidecars-baseline
+cargo run --locked -- rwkv-retrievability-benchmark --out runs/rwkv-retrievability-baseline
 ```
 
 The output directory must not exist. A successful command creates
@@ -139,7 +141,8 @@ source/artifact manifests. Additional retained deterministic evidence covers
 [pinned Memorilla learned-memory-token comparison (#16)](evidence/memorilla-adapter-comparison/README.md),
 [pinned Cognee Postgres/pgvector comparison (#17)](evidence/cognee-adapter-comparison/README.md),
 [fast-weight Titans/TTT sidecars vs Mneme retractable memory (#25)](evidence/fast-weight-vs-retractable/README.md),
-and [Shelley-style automatic compaction (#21)](evidence/shelley-auto-compaction-comparison/README.md).
+[Shelley-style automatic compaction (#21)](evidence/shelley-auto-compaction-comparison/README.md),
+and [RWKV-style retrievability & decay comparison (#22)](evidence/rwkv-retrievability-decay-comparison/README.md).
 These offline runs retain deterministic synthetic controls and bounded contract
 harnesses; live external native binaries, database servers, Python adapters,
 and model checkpoints remain explicitly separated as `executed_native_binary` or

@@ -89,6 +89,12 @@ explicitly separate from `executed_native_binary` (`unavailable` offline).
 - `exe.dev` engineering blog (`https://blog.exe.dev/compaction`, Philip Zeyliger & Maisem Ali, 2026-10-27): describes automatic context-threshold compaction-in-place (~200k tokens in production), trimming bulky tool outputs, squishing segments into rewritten summaries with SQLite archival pointers, and summary-size linter bounds.
 - `src/shelley_compaction_adapters.rs` implements a default-off (`ShelleyCompactionConfig::default().enabled == false`) deterministic `bounded_contract_harness` modeling this architecture with retraction-tombstone propagation vs naive summary carry-over, while live LLM compaction-in-place remains explicitly separated as `unavailable_external_runtime`.
 
+## Related work: experimental Anki RWKV retrievability scheduler (#22)
+
+- X post by `PantsuThief` (`https://x.com/PantsuThief/status/2123277729235939752`, 2026-11-19): describes an experimental Anki spaced-repetition scheduler using a small RWKV model to predict item retrievability directly from review history, claiming accuracy gains over traditional spaced-repetition algorithms.
+- Proposal-only related work: all benchmark/accuracy figures cited in the upstream post are the author's own unverified claims, remain strictly **non-gating**, and are not Memory Lab targets or reproduced external checkpoints.
+- `src/rwkv_retrievability_adapters.rs` implements a default-off (`RwkvRetrievabilityConfig::default().enabled == false`) pure-Rust RWKV-style recurrent state decay/retrievability predictor (`bounded_contract_harness`) calibrated on a disjoint synthetic training split against deterministic recency/LRU, LFU, and FSRS-style power-law baselines, while any external Anki RWKV checkpoint remains explicitly separated as `unavailable_external_runtime`.
+
 All offline contract harnesses keep `execution_mode = "bounded_contract_harness"`
 strictly separate from `unavailable_external_runtime` (`unavailable` offline)
 and never fabricate live external runtime execution or physical telemetry.

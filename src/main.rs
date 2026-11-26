@@ -6,6 +6,7 @@ mod render_batch2;
 mod render_batch3;
 mod render_core_suites;
 mod render_fast_weight;
+mod render_rwkv_retrievability;
 mod render_shelley_compaction;
 
 use std::collections::BTreeMap;
@@ -33,6 +34,9 @@ use memory_lab::mneme_memory_ir::evaluate_mneme_memory_ir;
 use memory_lab::proof_evidence::evaluate_proof_evidence;
 use memory_lab::retrieval_reader::evaluate_retrieval_reader;
 use memory_lab::run_binding::{evaluate_run_binding_suite, verify_retained_run, RetainedRunInput};
+use memory_lab::rwkv_retrievability::RwkvRetrievabilityConfig;
+use memory_lab::rwkv_retrievability_adapters::evaluate_rwkv_retrievability;
+use memory_lab::rwkv_retrievability_fixture::rwkv_retrievability_suite;
 use memory_lab::semantic_id::evaluate_semantic_id;
 use memory_lab::shelley_compaction::ShelleyCompactionConfig;
 use memory_lab::shelley_compaction_adapters::evaluate_shelley_compaction;
@@ -87,12 +91,16 @@ use crate::render_core_suites::{
 use crate::render_fast_weight::{
     fast_weight_inputs_json, fast_weight_report_json, fast_weight_summary_markdown,
 };
+use crate::render_rwkv_retrievability::{
+    rwkv_retrievability_inputs_json, rwkv_retrievability_report_json,
+    rwkv_retrievability_summary_markdown,
+};
 use crate::render_shelley_compaction::{
     shelley_compaction_inputs_json, shelley_compaction_report_json,
     shelley_compaction_summary_markdown,
 };
 
-const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab shelley-compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab benchmark-fast-weight-sidecars --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
+const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab shelley-compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab benchmark-fast-weight-sidecars --out NEW_DIRECTORY\n  memory-lab rwkv-retrievability-benchmark --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
 
 enum Command {
     Help,
@@ -118,6 +126,7 @@ enum Command {
     MemorillaAdapterBenchmark(PathBuf),
     CogneeAdapterBenchmark(PathBuf),
     BenchmarkFastWeightSidecars(PathBuf),
+    RwkvRetrievabilityBenchmark(PathBuf),
 }
 
 fn is_valid_path_arg(arg: &str) -> bool {
@@ -249,6 +258,13 @@ fn parse(args: &[String]) -> Result<Command, String> {
         {
             Ok(Command::BenchmarkFastWeightSidecars(PathBuf::from(path)))
         }
+        [command, flag, path]
+            if command == "rwkv-retrievability-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::RwkvRetrievabilityBenchmark(PathBuf::from(path)))
+        }
         [command, flag1, val1, flag2, val2] if command == "verify-run-binding" => {
             if flag1 == "--run-dir"
                 && flag2 == "--out"
@@ -340,6 +356,7 @@ fn main() -> ExitCode {
         Command::MemorillaAdapterBenchmark(path) => memorilla_adapter_benchmark(&path),
         Command::CogneeAdapterBenchmark(path) => cognee_adapter_benchmark(&path),
         Command::BenchmarkFastWeightSidecars(path) => benchmark_fast_weight_sidecars(&path),
+        Command::RwkvRetrievabilityBenchmark(path) => rwkv_retrievability_benchmark(&path),
     };
     match result {
         Ok(summary) => {
@@ -849,6 +866,28 @@ fn shelley_compaction_benchmark(path: &Path) -> Result<String, String> {
     Ok(summary)
 }
 
+fn rwkv_retrievability_benchmark(path: &Path) -> Result<String, String> {
+    let suite = rwkv_retrievability_suite();
+    let config = RwkvRetrievabilityConfig {
+        enabled: true,
+        ..RwkvRetrievabilityConfig::default()
+    };
+    let report = evaluate_rwkv_retrievability(&suite, config)?;
+    let inputs = rwkv_retrievability_inputs_json(&suite);
+    let results = rwkv_retrievability_report_json(&report);
+    let summary = rwkv_retrievability_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
 fn answer_json(answer: &Answer) -> String {
     let (status, values) = match answer {
         Answer::Unknown => ("unknown", Vec::new()),
@@ -992,6 +1031,8 @@ mod tests {
             vec!["cognee-adapter-benchmark", "--out", "--bad"],
             vec!["benchmark-fast-weight-sidecars", "--out", "--bad"],
             vec!["benchmark-fast-weight-sidecars", "--out", "dir", "--extra"],
+            vec!["rwkv-retrievability-benchmark", "--out", "--bad"],
+            vec!["rwkv-retrievability-benchmark", "--out", "dir", "--extra"],
             vec!["validate-adapter-transcript", "--input", "a.json"],
             vec![
                 "validate-adapter-transcript",

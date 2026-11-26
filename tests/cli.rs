@@ -764,3 +764,58 @@ fn shelley_compaction_cli_is_2run_byte_identical_empty_complete_no_home_leak_and
     fs::remove_dir_all(run1).unwrap();
     fs::remove_dir_all(run2).unwrap();
 }
+
+#[test]
+fn rwkv_retrievability_cli_is_2run_byte_identical_empty_complete_no_home_leak_and_no_overwrite() {
+    let run1 = fresh_path();
+    let run2 = fresh_path();
+    for dir in [&run1, &run2] {
+        let out = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+            .args(["rwkv-retrievability-benchmark", "--out"])
+            .arg(dir)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "rwkv-retrievability-benchmark failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    for name in ["inputs.json", "results.json", "summary.md", "COMPLETE"] {
+        let b1 = fs::read(run1.join(name)).unwrap();
+        let b2 = fs::read(run2.join(name)).unwrap();
+        assert_eq!(b1, b2, "rwkv-retrievability-benchmark mismatch in {name}");
+        assert!(
+            !String::from_utf8_lossy(&b1).contains("/home/"),
+            "rwkv-retrievability-benchmark {name} leaked /home/ path"
+        );
+    }
+    assert!(fs::read(run1.join("COMPLETE")).unwrap().is_empty());
+
+    let results = fs::read_to_string(run1.join("results.json")).unwrap();
+    assert!(results.contains("\"schema\":\"memory-lab.rwkv-retrievability-report.v1\""));
+    assert!(results.contains("\"suite_id\":\"rwkv-retrievability-decay-v1\""));
+    assert!(results.contains("\"default_off_harness\":true"));
+    assert!(results.contains("\"opt_in_enabled\":true"));
+    assert!(results.contains("\"physical_telemetry_status\":\"unavailable\""));
+    assert!(results.contains("\"name\":\"rwkv_retrievability_predictor\""));
+    assert!(results.contains("\"name\":\"fsrs_power_law\""));
+    assert!(results.contains("\"name\":\"recency_lru\""));
+    assert!(results.contains("\"name\":\"frequency_lfu\""));
+    assert!(results.contains("\"name\":\"rwkv_retrievability_no_retraction_guard\""));
+    assert!(results.contains("\"execution_boundary\":\"unavailable_external_runtime\""));
+
+    let overwrite = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+        .args(["rwkv-retrievability-benchmark", "--out"])
+        .arg(&run1)
+        .output()
+        .unwrap();
+    assert!(
+        !overwrite.status.success(),
+        "rwkv-retrievability-benchmark overwrote existing dir"
+    );
+
+    fs::remove_dir_all(run1).unwrap();
+    fs::remove_dir_all(run2).unwrap();
+}
