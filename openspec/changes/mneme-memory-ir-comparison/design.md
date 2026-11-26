@@ -15,7 +15,7 @@
   - Disjoint `development`, `selection`, and `final` query tags (labeled explicitly as development pilot).
   - Covers initial evidence, correction, independent same-value support, final-support withdrawal, conflict & resolution by withdrawal, unaffected facts, unknown facts, cross-scope rejection, stale-epoch query, and all Mneme #20 decision-impact cases (including an explicit unsupported derived-rule impact enumeration case).
 - **`src/mneme_memory_ir_adapters.rs`:**
-  - `mneme-pinned-contract` (pinned to `OnixResearch/mneme@f689b71623809f65f255727e4cf2557fda043a17`, authored structured ingestion + deterministic answer-blind reading, explicit unsupported derived-rule impact enumeration).
+  - `mneme-pinned-contract` (pinned to `OnixResearch/mneme@b274a31eb0776e5415e9aebb52a237c236a577d6` / `OnixResearch/mneme-core@f3b2653be721c1fe182ff957a9d39dad73e7928c`, recording `upstream-observed:*` capability metadata, authored structured ingestion + deterministic answer-blind reading, explicit unsupported derived-rule impact enumeration).
   - `memory-ir-rebuild-contract` (pinned to `OnixResearch/memory-ir@5c1ee96c47aa574a4375af07ce91d59aa7d8b70c`, `MaintenancePolicy::Rebuild`, preserves occurrence IDs, epochs, and conflict sets without collapsing into Mneme semantics).
   - `memory-ir-withhold-contract` (same pin, `MaintenancePolicy::Withhold`, separately named condition).
   - `memory-ir-unplanned-contract` (same pin, `MaintenancePolicy::Unplanned`, raw-retrieval baseline).

@@ -1,9 +1,16 @@
 //! Integration tests for pinned Mneme (#1), pinned Memory IR (#2), and
 //! matched comparison + Mneme #20 decision-impact slice (#3).
 
+use memory_lab::fast_weight_sidecars::{
+    primary_references as fast_weight_primary_references,
+    MNEME_CORE_PINNED_COMMIT as FAST_WEIGHT_MNEME_CORE_PIN,
+    MNEME_PINNED_COMMIT as FAST_WEIGHT_MNEME_PIN,
+};
+use memory_lab::graphiti_adapter_adapters::default_arms as graphiti_default_arms;
 use memory_lab::mneme_memory_ir::{
     evaluate_mneme_memory_ir, AdapterExecutionMode, MemoryIrMaintenancePolicy, SharedEvent,
-    MEMORY_IR_PINNED_COMMIT, MNEME_PINNED_COMMIT,
+    MEMORY_IR_PINNED_COMMIT, MNEME_CORE_PINNED_COMMIT, MNEME_PINNED_COMMIT,
+    MNEME_UPSTREAM_OBSERVED_CAPABILITIES,
 };
 use memory_lab::mneme_memory_ir_adapters::default_arms;
 use memory_lab::mneme_memory_ir_fixture::mneme_memory_ir_suite;
@@ -54,11 +61,39 @@ fn pinned_mneme_and_memory_ir_comparison_preserves_revisions_policies_citations_
         .unwrap();
 
     // Exact pinned commits and honest execution modes survive into report.
+    assert_eq!(
+        MNEME_PINNED_COMMIT,
+        "b274a31eb0776e5415e9aebb52a237c236a577d6"
+    );
+    assert_eq!(
+        MNEME_CORE_PINNED_COMMIT,
+        "f3b2653be721c1fe182ff957a9d39dad73e7928c"
+    );
     assert_eq!(mneme.descriptor.pinned_commit, MNEME_PINNED_COMMIT);
+    assert_eq!(unavail.descriptor.pinned_commit, MNEME_PINNED_COMMIT);
     assert_eq!(
         mneme.descriptor.execution_mode,
         AdapterExecutionMode::BoundedContractHarness
     );
+    for cap in MNEME_UPSTREAM_OBSERVED_CAPABILITIES {
+        assert!(
+            cap.starts_with("upstream-observed:"),
+            "source-inspected capability must be explicitly tagged: {cap}"
+        );
+        assert!(
+            mneme
+                .descriptor
+                .supported_capabilities
+                .iter()
+                .any(|c| c == cap),
+            "missing pinned Mneme capability observation: {cap}"
+        );
+    }
+    assert!(mneme
+        .descriptor
+        .declared_unsupported_capabilities
+        .iter()
+        .any(|c| c == "derived-rule-impact-enumeration"));
     assert_eq!(
         mir_rebuild.descriptor.pinned_commit,
         MEMORY_IR_PINNED_COMMIT
@@ -166,4 +201,34 @@ fn reordering_independent_same_checkpoint_assertions_preserves_normalized_answer
             assert_eq!(o1.expected_summary, o2.expected_summary);
         }
     }
+}
+
+#[test]
+fn mneme_pin_is_consistent_across_all_suites_and_references() {
+    assert_eq!(FAST_WEIGHT_MNEME_PIN, MNEME_PINNED_COMMIT);
+    assert_eq!(FAST_WEIGHT_MNEME_CORE_PIN, MNEME_CORE_PINNED_COMMIT);
+
+    let refs = fast_weight_primary_references();
+    let mneme_ref = refs
+        .iter()
+        .find(|r| r.id == "onix-mneme-and-rsilab-163")
+        .expect("mneme primary reference");
+    assert!(mneme_ref.venue_or_identifier.contains(MNEME_PINNED_COMMIT));
+    assert!(mneme_ref
+        .venue_or_identifier
+        .contains(MNEME_CORE_PINNED_COMMIT));
+
+    let graphiti_arms = graphiti_default_arms();
+    let mneme_ref_arm = graphiti_arms
+        .iter()
+        .find(|a| a.descriptor().arm_name == "mneme-reference-control")
+        .expect("graphiti mneme reference control");
+    assert_eq!(
+        mneme_ref_arm.descriptor().graphiti_commit,
+        MNEME_PINNED_COMMIT
+    );
+    assert_eq!(
+        mneme_ref_arm.descriptor().backend_commit.as_deref(),
+        Some(MNEME_PINNED_COMMIT)
+    );
 }

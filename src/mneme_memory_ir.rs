@@ -12,8 +12,22 @@ use crate::sha256::sha256_hex;
 use crate::{Answer, Count};
 
 pub const MNEME_MEMORY_IR_SUITE_ID: &str = "mneme-memory-ir-comparison-v1";
-pub const MNEME_PINNED_COMMIT: &str = "f689b71623809f65f255727e4cf2557fda043a17";
+pub const MNEME_PINNED_COMMIT: &str = "b274a31eb0776e5415e9aebb52a237c236a577d6";
+pub const MNEME_CORE_PINNED_COMMIT: &str = "f3b2653be721c1fe182ff957a9d39dad73e7928c";
 pub const MEMORY_IR_PINNED_COMMIT: &str = "5c1ee96c47aa574a4375af07ce91d59aa7d8b70c";
+/// Upstream Mneme capabilities verified by source inspection at
+/// `OnixResearch/mneme@b274a31eb0776e5415e9aebb52a237c236a577d6` (consuming
+/// `OnixResearch/mneme-core@f3b2653be721c1fe182ff957a9d39dad73e7928c`).
+/// Prefixed with `upstream-observed:` to distinguish source-inspected upstream
+/// surfaces from capabilities executed live by the offline contract harness.
+pub const MNEME_UPSTREAM_OBSERVED_CAPABILITIES: &[&str] = &[
+    "upstream-observed:blake3-default-content-identity",
+    "upstream-observed:bao-tree-verified-range-reads",
+    "upstream-observed:dbsp-incremental-view-maintenance",
+    "upstream-observed:epistemic-provenance-semiring",
+    "upstream-observed:readonly-workspace-verify",
+    "upstream-observed:global-workspace-read-propose-port",
+];
 pub const MAX_SHARED_CHECKPOINTS: usize = 64;
 pub const MAX_SHARED_EVENTS: usize = 1024;
 
