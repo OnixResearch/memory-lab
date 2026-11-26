@@ -84,6 +84,11 @@ explicitly separate from `executed_native_binary` (`unavailable` offline).
   `cognee/modules/ontology/rdf_xml/RDFLibOntologyResolver.py`,
   `cognee/eval_framework/beam/eval/metrics/beam_rubric.py`).
 
+## Observed reference for Shelley automatic compaction (#21)
+
+- `exe.dev` engineering blog (`https://blog.exe.dev/compaction`, Philip Zeyliger & Maisem Ali, 2026-10-27): describes automatic context-threshold compaction-in-place (~200k tokens in production), trimming bulky tool outputs, squishing segments into rewritten summaries with SQLite archival pointers, and summary-size linter bounds.
+- `src/shelley_compaction_adapters.rs` implements a default-off (`ShelleyCompactionConfig::default().enabled == false`) deterministic `bounded_contract_harness` modeling this architecture with retraction-tombstone propagation vs naive summary carry-over, while live LLM compaction-in-place remains explicitly separated as `unavailable_external_runtime`.
+
 All offline contract harnesses keep `execution_mode = "bounded_contract_harness"`
 strictly separate from `unavailable_external_runtime` (`unavailable` offline)
 and never fabricate live external runtime execution or physical telemetry.

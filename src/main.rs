@@ -6,6 +6,7 @@ mod render_batch2;
 mod render_batch3;
 mod render_core_suites;
 mod render_fast_weight;
+mod render_shelley_compaction;
 
 use std::collections::BTreeMap;
 use std::env;
@@ -33,6 +34,9 @@ use memory_lab::proof_evidence::evaluate_proof_evidence;
 use memory_lab::retrieval_reader::evaluate_retrieval_reader;
 use memory_lab::run_binding::{evaluate_run_binding_suite, verify_retained_run, RetainedRunInput};
 use memory_lab::semantic_id::evaluate_semantic_id;
+use memory_lab::shelley_compaction::ShelleyCompactionConfig;
+use memory_lab::shelley_compaction_adapters::evaluate_shelley_compaction;
+use memory_lab::shelley_compaction_fixture::shelley_auto_compaction_suite;
 use memory_lab::transcript::evaluate_transcript;
 use memory_lab::{
     action_outcome_adapters, action_outcome_fixture, adapters, bitemporal_adapters,
@@ -83,8 +87,12 @@ use crate::render_core_suites::{
 use crate::render_fast_weight::{
     fast_weight_inputs_json, fast_weight_report_json, fast_weight_summary_markdown,
 };
+use crate::render_shelley_compaction::{
+    shelley_compaction_inputs_json, shelley_compaction_report_json,
+    shelley_compaction_summary_markdown,
+};
 
-const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab benchmark-fast-weight-sidecars --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
+const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab shelley-compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab benchmark-fast-weight-sidecars --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
 
 enum Command {
     Help,
@@ -97,6 +105,7 @@ enum Command {
     RetrievalReaderBenchmark(PathBuf),
     ActionOutcomeBenchmark(PathBuf),
     CompactionBenchmark(PathBuf),
+    ShelleyCompactionBenchmark(PathBuf),
     CuratorBenchmark(PathBuf),
     MnemeMemoryIrBenchmark(PathBuf),
     ProofEvidenceBenchmark(PathBuf),
@@ -156,6 +165,13 @@ fn parse(args: &[String]) -> Result<Command, String> {
             if command == "compaction-benchmark" && flag == "--out" && is_valid_path_arg(path) =>
         {
             Ok(Command::CompactionBenchmark(PathBuf::from(path)))
+        }
+        [command, flag, path]
+            if command == "shelley-compaction-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::ShelleyCompactionBenchmark(PathBuf::from(path)))
         }
         [command, flag, path]
             if command == "curator-benchmark" && flag == "--out" && is_valid_path_arg(path) =>
@@ -311,6 +327,7 @@ fn main() -> ExitCode {
         Command::RetrievalReaderBenchmark(path) => retrieval_reader_benchmark(&path),
         Command::ActionOutcomeBenchmark(path) => action_outcome_benchmark(&path),
         Command::CompactionBenchmark(path) => compaction_benchmark(&path),
+        Command::ShelleyCompactionBenchmark(path) => shelley_compaction_benchmark(&path),
         Command::CuratorBenchmark(path) => curator_benchmark(&path),
         Command::MnemeMemoryIrBenchmark(path) => mneme_memory_ir_benchmark(&path),
         Command::ProofEvidenceBenchmark(path) => proof_evidence_benchmark(&path),
@@ -798,6 +815,28 @@ fn benchmark_fast_weight_sidecars(path: &Path) -> Result<String, String> {
     let inputs = fast_weight_inputs_json(&suite)?;
     let results = fast_weight_report_json(&report)?;
     let summary = fast_weight_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn shelley_compaction_benchmark(path: &Path) -> Result<String, String> {
+    let suite = shelley_auto_compaction_suite();
+    let config = ShelleyCompactionConfig {
+        enabled: true,
+        ..ShelleyCompactionConfig::default()
+    };
+    let report = evaluate_shelley_compaction(&suite, config)?;
+    let inputs = shelley_compaction_inputs_json(&suite);
+    let results = shelley_compaction_report_json(&report);
+    let summary = shelley_compaction_summary_markdown(&report);
     write_output_bundle(
         path,
         &[

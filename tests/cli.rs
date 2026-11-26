@@ -712,3 +712,55 @@ fn fast_weight_sidecars_cli_is_2run_byte_identical_empty_complete_no_home_leak_a
     fs::remove_dir_all(run1).unwrap();
     fs::remove_dir_all(run2).unwrap();
 }
+
+#[test]
+fn shelley_compaction_cli_is_2run_byte_identical_empty_complete_no_home_leak_and_no_overwrite() {
+    let run1 = fresh_path();
+    let run2 = fresh_path();
+    for dir in [&run1, &run2] {
+        let out = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+            .args(["shelley-compaction-benchmark", "--out"])
+            .arg(dir)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "shelley-compaction-benchmark failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    for name in ["inputs.json", "results.json", "summary.md", "COMPLETE"] {
+        let b1 = fs::read(run1.join(name)).unwrap();
+        let b2 = fs::read(run2.join(name)).unwrap();
+        assert_eq!(b1, b2, "shelley-compaction-benchmark mismatch in {name}");
+        assert!(
+            !String::from_utf8_lossy(&b1).contains("/home/"),
+            "shelley-compaction-benchmark {name} leaked /home/ path"
+        );
+    }
+    assert!(fs::read(run1.join("COMPLETE")).unwrap().is_empty());
+
+    let results = fs::read_to_string(run1.join("results.json")).unwrap();
+    assert!(results.contains("\"schema\":\"memory-lab.shelley-compaction-report.v1\""));
+    assert!(results.contains("\"suite_id\":\"shelley-auto-compaction-v1\""));
+    assert!(results.contains("\"default_off_harness\":true"));
+    assert!(results.contains("\"opt_in_enabled\":true"));
+    assert!(results.contains("\"physical_telemetry_status\":\"unavailable\""));
+    assert!(results.contains("\"name\":\"shelley_auto_compaction\""));
+    assert!(results.contains("\"name\":\"shelley_auto_compaction_naive\""));
+    assert!(results.contains("\"execution_boundary\":\"unavailable_external_runtime\""));
+
+    let overwrite = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+        .args(["shelley-compaction-benchmark", "--out"])
+        .arg(&run1)
+        .output()
+        .unwrap();
+    assert!(
+        !overwrite.status.success(),
+        "shelley-compaction-benchmark overwrote existing dir"
+    );
+
+    fs::remove_dir_all(run1).unwrap();
+    fs::remove_dir_all(run2).unwrap();
+}
