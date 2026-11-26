@@ -4,7 +4,7 @@
 
 ### Requirement: Pinned Mneme and Memory IR adapter boundaries with honest execution separation
 
-The harness SHALL pin exact observed commits for `OnixResearch/mneme` (`f689b71623809f65f255727e4cf2557fda043a17`) and `OnixResearch/memory-ir` (`5c1ee96c47aa574a4375af07ce91d59aa7d8b70c`), keep their semantics and maintenance policies distinct, isolate each arm's workspace and visible input, and separate bounded contract harnesses from unavailable live binaries without collapsing execution/capability outcomes into semantic `Unknown`.
+The harness SHALL pin exact observed commits for `OnixResearch/mneme` (`b274a31eb0776e5415e9aebb52a237c236a577d6`, consuming `OnixResearch/mneme-core@f3b2653be721c1fe182ff957a9d39dad73e7928c`) and `OnixResearch/memory-ir` (`5c1ee96c47aa574a4375af07ce91d59aa7d8b70c`), record source-inspected upstream capabilities under an explicit `upstream-observed:` prefix without claiming offline execution of those surfaces, keep their semantics and maintenance policies distinct, isolate each arm's workspace and visible input, and separate bounded contract harnesses from unavailable live binaries without collapsing execution/capability outcomes into semantic `Unknown`.
 
 #### Scenario: Matched comparison and decision-impact qualification run deterministically
 

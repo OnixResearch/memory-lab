@@ -23,7 +23,7 @@ use crate::Count;
 pub const FAST_WEIGHT_SUITE_ID: &str = "fast-weight-sidecar-vs-mneme-v1";
 pub const FAST_WEIGHT_INPUTS_SCHEMA: &str = "memory-lab.fast-weight-sidecar-inputs.v1";
 pub const FAST_WEIGHT_REPORT_SCHEMA: &str = "memory-lab.fast-weight-sidecar-report.v1";
-pub const MNEME_PINNED_COMMIT: &str = "f689b71623809f65f255727e4cf2557fda043a17";
+pub use crate::mneme_memory_ir::{MNEME_CORE_PINNED_COMMIT, MNEME_PINNED_COMMIT};
 pub const SCALAR_PARITY_TOLERANCE: f64 = 1e-12;
 
 pub const DIM: usize = 32;
@@ -146,7 +146,7 @@ pub fn primary_references() -> Vec<PrimaryReference> {
             authors: "OnixResearch".into(),
             title: "Mneme source-attributed retractable memory & RSI Lab Wave H zero-alpha collateral flip diagnostics".into(),
             venue_or_identifier: format!(
-                "OnixResearch/mneme@{MNEME_PINNED_COMMIT}; OnixResearch/rsi-lab#163"
+                "OnixResearch/mneme@{MNEME_PINNED_COMMIT} (mneme-core@{MNEME_CORE_PINNED_COMMIT}); OnixResearch/rsi-lab#163"
             ),
             relevance: "Explicit selective retraction semantics and empirical collateral-interference motivation (+253 flips, 91.0% vs 98.1% retention)".into(),
         },

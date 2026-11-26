@@ -48,9 +48,24 @@ implementation was copied into Memory Lab.
 
 ## Observed commit pins for bounded contract harnesses (#1, #2, #3)
 
-- `OnixResearch/mneme`: inspected HEAD commit `f689b71623809f65f255727e4cf2557fda043a17`
-  (`docs/evaluation-schema.md`, `crates/mneme-eval/src/execution.rs`,
-  `crates/mneme-eval/src/reader.rs`).
+- `OnixResearch/mneme`: inspected HEAD commit `b274a31eb0776e5415e9aebb52a237c236a577d6`
+  (updated from bootstrap pin `f689b71623809f65f255727e4cf2557fda043a17`),
+  consuming `OnixResearch/mneme-core` commit `f3b2653be721c1fe182ff957a9d39dad73e7928c`
+  via workspace `Cargo.toml`.
+  - Evaluation contract surfaces: `docs/evaluation-schema.md`,
+    `crates/mneme-eval/src/execution.rs`, `crates/mneme-eval/src/reader.rs`.
+  - Newly inspected upstream capability surfaces recorded as
+    `upstream-observed:*` metadata (not live-executed offline):
+    - BLAKE3 default content identity (`mneme-core/crates/mneme-core/src/hashing.rs`,
+      `mneme/crates/mneme-cli/tests/cli.rs`).
+    - `bao-tree` 16 KiB outboard verified range reads (`mneme-core/crates/mneme-store/src/outboard.rs`,
+      `mneme-core/crates/mneme-memory/src/beliefs.rs`).
+    - DBSP Z-set incremental view maintenance (`mneme-core/crates/mneme-datalog/src/ivm.rs`).
+    - Epistemic provenance semiring & bounded Why-Not (`mneme-core/crates/mneme-datalog/src/provenance.rs`).
+    - Read-only `workspace verify` scrub (`mneme-core/crates/mneme-store/src/coordinator/verify.rs`,
+      `mneme/crates/mneme-cli/tests/verify.rs`).
+    - Global-Workspace `#83` bounded read/propose/review port (`mneme/crates/mneme-cli/src/globalworkspace.rs`,
+      `mneme/crates/mneme-cli/tests/global_workspace.rs`).
 - `OnixResearch/memory-ir`: inspected HEAD commit `5c1ee96c47aa574a4375af07ce91d59aa7d8b70c`
   (`rust/memory-ir-derived-state-eval/README.md`, `src/lib.rs`, `src/gold.rs`,
   and maintenance policies `Unplanned`, `Withhold`, `Rebuild`, `RebuildEveryChange`).

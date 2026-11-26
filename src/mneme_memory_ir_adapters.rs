@@ -8,6 +8,7 @@ use crate::mneme_memory_ir::{
     MemoryIrMaintenancePolicy, PinnedAdapterDescriptor, ProvenanceCitation, SharedAdapterOutcome,
     SharedEvent, SharedMemoryBackendAdapter, SharedQueryTarget, SharedSemanticAnswer,
     WorkspaceIsolationRecord, MEMORY_IR_PINNED_COMMIT, MNEME_PINNED_COMMIT,
+    MNEME_UPSTREAM_OBSERVED_CAPABILITIES,
 };
 use crate::Answer;
 
@@ -144,7 +145,9 @@ fn eval_decision_from_records(
     }
 }
 
-/// Pinned Mneme contract harness (`OnixResearch/mneme@f689b71623809f65f255727e4cf2557fda043a17`).
+/// Pinned Mneme contract harness
+/// (`OnixResearch/mneme@b274a31eb0776e5415e9aebb52a237c236a577d6`, consuming
+/// `OnixResearch/mneme-core@f3b2653be721c1fe182ff957a9d39dad73e7928c`).
 /// Explicitly uses authored structured ingestion and deterministic answer-blind reading
 /// (NOT Mneme's `Question.pattern` known-pattern shortcut).
 pub struct MnemePinnedContractAdapter {
@@ -173,25 +176,31 @@ impl MnemePinnedContractAdapter {
 
 impl SharedMemoryBackendAdapter for MnemePinnedContractAdapter {
     fn descriptor(&self) -> PinnedAdapterDescriptor {
+        let mut supported_capabilities = vec![
+            "authored-structured-ingestion".into(),
+            "independent-support".into(),
+            "retraction".into(),
+            "conflict-preservation".into(),
+            "scope-isolation".into(),
+            "provenance-citation".into(),
+            "decision-justification-view".into(),
+        ];
+        supported_capabilities.extend(
+            MNEME_UPSTREAM_OBSERVED_CAPABILITIES
+                .iter()
+                .map(|cap| (*cap).to_string()),
+        );
         PinnedAdapterDescriptor {
             arm_name: "mneme-pinned-contract".into(),
             backend_family: "mneme".into(),
             repository: "OnixResearch/mneme".into(),
             pinned_commit: MNEME_PINNED_COMMIT.into(),
-            adapter_revision: "memory-lab-mneme-contract.v1".into(),
+            adapter_revision: "memory-lab-mneme-contract.v2".into(),
             execution_mode: AdapterExecutionMode::BoundedContractHarness,
             reading_condition: "authored-structured-deterministic-answer-blind".into(),
             maintenance_policy: None,
             workspace_id: self.workspace_id.clone(),
-            supported_capabilities: vec![
-                "authored-structured-ingestion".into(),
-                "independent-support".into(),
-                "retraction".into(),
-                "conflict-preservation".into(),
-                "scope-isolation".into(),
-                "provenance-citation".into(),
-                "decision-justification-view".into(),
-            ],
+            supported_capabilities,
             declared_unsupported_capabilities: vec![
                 "derived-rule-impact-enumeration".into(),
                 "unassisted-llm-extraction".into(),
