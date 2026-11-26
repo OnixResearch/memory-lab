@@ -116,6 +116,12 @@ explicitly separate from `executed_native_binary` (`unavailable` offline).
 - Upstream benchmark rankings in `arXiv:2610.26825` are unverified author claims and strictly **non-gating**; `modeling_memt.py` was not copied into Memory Lab.
 - `src/memt_latent_state_adapters.rs` implements a default-off (`MemtLatentStateConfig::default().enabled == false`) pure-Rust `bounded_contract_harness` evaluating FP32 Gated DeltaNet-2 state (in-place overwrite without rollback vs explicit `.safetensors` snapshot-rollback replay vs hybrid snapshot+lineage vs `active-records` & `lineage-retraction-supersession`), while live `MemT-1.0-Nano` GPU execution remains explicitly separated as `unavailable_external_runtime`.
 
+## Related work: PageIndex vectorless tree-navigation RAG (#20)
+
+- `VectifyAI/PageIndex` & X post by Swadesh Kumar (`@swadeshkumar_`, `2026-11-21`, post ID `2124061350079217710`, `https://x.com/swadeshkumar_/status/2124061350079217710`): describes a vectorless, chunkless RAG architecture that builds a hierarchical document-section tree index over documents and lets an LLM navigate parent-to-child branches by reasoning.
+- Proposal-only related work: its claimed `98.7%` FinanceBench accuracy figure is logged strictly as **`unverified_non_gating`** (the authors' own unverified claim, not a Memory Lab acceptance target or reproduced external benchmark; no upstream code was copied and no upstream commit SHA is fabricated).
+- `src/pageindex_tree_adapters.rs` implements a default-off (`PageIndexConfig::default().enabled == false`) pure-Rust deterministic `bounded_contract_harness` under strict `#4` answer-blind retrieval/reader separation and matched total token budgets (explicitly charging tree-navigation routing/summary prompt tokens alongside retrieved leaf tokens against the shared budget), comparing hierarchical tree navigation (with and without retraction-aware node tombstones) against flat Okapi BM25, dense vector chunk retrieval, and entity/section graph traversal on both frozen long-document multi-section retrieval and changing-evidence (correction + retraction) suites, while live external LLM tree-navigation execution remains explicitly separated as `unavailable_external_runtime`.
+
 All offline contract harnesses keep `execution_mode = "bounded_contract_harness"`
 strictly separate from `unavailable_external_runtime` (`unavailable` offline)
 and never fabricate live external runtime execution or physical telemetry.
