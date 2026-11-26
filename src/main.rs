@@ -7,6 +7,7 @@ mod render_batch3;
 mod render_core_suites;
 mod render_fast_weight;
 mod render_memt_latent_state;
+mod render_neurowl_bfo;
 mod render_ontology_shacl;
 mod render_pageindex_tree;
 mod render_rwkv_retrievability;
@@ -36,6 +37,8 @@ use memory_lab::memt_latent_state::{evaluate_memt_latent_state, MemtLatentStateC
 use memory_lab::memt_latent_state_fixture::default_memt_comparison_suite;
 use memory_lab::meta_ram::evaluate_meta_ram;
 use memory_lab::mneme_memory_ir::evaluate_mneme_memory_ir;
+use memory_lab::neurowl_bfo::{evaluate_neurowl_bfo, NeurowlBfoConfig};
+use memory_lab::neurowl_bfo_fixture::default_neurowl_bfo_suite;
 use memory_lab::ontology_shacl::{evaluate_ontology_shacl, OntologyShaclConfig};
 use memory_lab::ontology_shacl_fixture::default_ontology_shacl_suite;
 use memory_lab::pageindex_tree::PageIndexConfig;
@@ -105,6 +108,9 @@ use crate::render_memt_latent_state::{
     memt_latent_state_inputs_json, memt_latent_state_report_json,
     memt_latent_state_summary_markdown,
 };
+use crate::render_neurowl_bfo::{
+    neurowl_bfo_inputs_json, neurowl_bfo_report_json, neurowl_bfo_summary_markdown,
+};
 use crate::render_ontology_shacl::{
     ontology_shacl_inputs_json, ontology_shacl_report_json, ontology_shacl_summary_markdown,
 };
@@ -120,7 +126,7 @@ use crate::render_shelley_compaction::{
     shelley_compaction_summary_markdown,
 };
 
-const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab shelley-compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab benchmark-fast-weight-sidecars --out NEW_DIRECTORY\n  memory-lab rwkv-retrievability-benchmark --out NEW_DIRECTORY\n  memory-lab memt-latent-state-benchmark --out NEW_DIRECTORY\n  memory-lab pageindex-tree-benchmark --out NEW_DIRECTORY\n  memory-lab ontology-shacl-benchmark --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
+const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab shelley-compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab benchmark-fast-weight-sidecars --out NEW_DIRECTORY\n  memory-lab rwkv-retrievability-benchmark --out NEW_DIRECTORY\n  memory-lab memt-latent-state-benchmark --out NEW_DIRECTORY\n  memory-lab pageindex-tree-benchmark --out NEW_DIRECTORY\n  memory-lab ontology-shacl-benchmark --out NEW_DIRECTORY\n  memory-lab neurowl-bfo-abduction-benchmark --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
 
 enum Command {
     Help,
@@ -150,6 +156,7 @@ enum Command {
     MemtLatentStateBenchmark(PathBuf),
     PageIndexTreeBenchmark(PathBuf),
     OntologyShaclBenchmark(PathBuf),
+    NeurowlBfoAbductionBenchmark(PathBuf),
 }
 
 fn is_valid_path_arg(arg: &str) -> bool {
@@ -309,6 +316,13 @@ fn parse(args: &[String]) -> Result<Command, String> {
         {
             Ok(Command::OntologyShaclBenchmark(PathBuf::from(path)))
         }
+        [command, flag, path]
+            if command == "neurowl-bfo-abduction-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::NeurowlBfoAbductionBenchmark(PathBuf::from(path)))
+        }
         [command, flag1, val1, flag2, val2] if command == "verify-run-binding" => {
             if flag1 == "--run-dir"
                 && flag2 == "--out"
@@ -404,6 +418,7 @@ fn main() -> ExitCode {
         Command::MemtLatentStateBenchmark(path) => memt_latent_state_benchmark(&path),
         Command::PageIndexTreeBenchmark(path) => pageindex_tree_benchmark(&path),
         Command::OntologyShaclBenchmark(path) => ontology_shacl_benchmark(&path),
+        Command::NeurowlBfoAbductionBenchmark(path) => neurowl_bfo_abduction_benchmark(&path),
     };
     match result {
         Ok(summary) => {
@@ -998,6 +1013,28 @@ fn ontology_shacl_benchmark(path: &Path) -> Result<String, String> {
     Ok(summary)
 }
 
+fn neurowl_bfo_abduction_benchmark(path: &Path) -> Result<String, String> {
+    let suite = default_neurowl_bfo_suite();
+    let config = NeurowlBfoConfig {
+        enabled: true,
+        ..NeurowlBfoConfig::default()
+    };
+    let report = evaluate_neurowl_bfo(&suite, config)?;
+    let inputs = neurowl_bfo_inputs_json(&suite);
+    let results = neurowl_bfo_report_json(&report);
+    let summary = neurowl_bfo_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
 fn answer_json(answer: &Answer) -> String {
     let (status, values) = match answer {
         Answer::Unknown => ("unknown", Vec::new()),
@@ -1149,6 +1186,8 @@ mod tests {
             vec!["pageindex-tree-benchmark", "--out", "dir", "--extra"],
             vec!["ontology-shacl-benchmark", "--out", "--bad"],
             vec!["ontology-shacl-benchmark", "--out", "dir", "--extra"],
+            vec!["neurowl-bfo-abduction-benchmark", "--out", "--bad"],
+            vec!["neurowl-bfo-abduction-benchmark", "--out", "dir", "--extra"],
             vec!["validate-adapter-transcript", "--input", "a.json"],
             vec![
                 "validate-adapter-transcript",

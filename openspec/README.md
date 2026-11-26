@@ -48,5 +48,7 @@ The pinned PageIndex hierarchical tree-navigation retrieval comparison (#20, def
 - [`pageindex-tree-navigation-comparison`](changes/pageindex-tree-navigation-comparison/proposal.md)
 The closed-loop ontology construction + SHACL/OWL validation comparison (#23, default-off) lives in:
 - [`ontology-shacl-validation-comparison`](changes/ontology-shacl-validation-comparison/proposal.md)
+The NeurOWL-style ontology abduction + BFO SNAP/SPAN continuant/occurrent comparison on delayed-evidence revision (#24, default-off) lives in:
+- [`neurowl-bfo-abduction-comparison`](changes/neurowl-bfo-abduction-comparison/proposal.md)
 Changes remain active until their acceptance checks have retained evidence. Code
 existence, planned CI, and issue creation do not complete a verification task.
