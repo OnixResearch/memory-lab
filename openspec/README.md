@@ -42,5 +42,7 @@ The Shelley-style automatic compaction comparison (#21, default-off) lives in:
 - [`shelley-auto-compaction-comparison`](changes/shelley-auto-compaction-comparison/proposal.md)
 The RWKV-style retrievability/decay predictor comparison (#22, default-off) lives in:
 - [`rwkv-retrievability-decay-comparison`](changes/rwkv-retrievability-decay-comparison/proposal.md)
+The pinned MemT-1.0 latent FP32 delta-rule state vs explicit retractable memory comparison (#19, default-off) lives in:
+- [`memt-latent-state-comparison`](changes/memt-latent-state-comparison/proposal.md)
 Changes remain active until their acceptance checks have retained evidence. Code
 existence, planned CI, and issue creation do not complete a verification task.

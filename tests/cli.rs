@@ -819,3 +819,59 @@ fn rwkv_retrievability_cli_is_2run_byte_identical_empty_complete_no_home_leak_an
     fs::remove_dir_all(run1).unwrap();
     fs::remove_dir_all(run2).unwrap();
 }
+
+#[test]
+fn memt_latent_state_cli_is_2run_byte_identical_empty_complete_no_home_leak_and_no_overwrite() {
+    let run1 = fresh_path();
+    let run2 = fresh_path();
+    for dir in [&run1, &run2] {
+        let out = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+            .args(["memt-latent-state-benchmark", "--out"])
+            .arg(dir)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "memt-latent-state-benchmark failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    for name in ["inputs.json", "results.json", "summary.md", "COMPLETE"] {
+        let b1 = fs::read(run1.join(name)).unwrap();
+        let b2 = fs::read(run2.join(name)).unwrap();
+        assert_eq!(b1, b2, "memt-latent-state-benchmark mismatch in {name}");
+        assert!(
+            !String::from_utf8_lossy(&b1).contains("/home/"),
+            "memt-latent-state-benchmark {name} leaked /home/ path"
+        );
+    }
+    assert!(fs::read(run1.join("COMPLETE")).unwrap().is_empty());
+
+    let results = fs::read_to_string(run1.join("results.json")).unwrap();
+    assert!(results.contains("\"schema\":\"memory-lab.memt-latent-state-report.v1\""));
+    assert!(results.contains("\"suite_id\":\"memt-latent-state-comparison-v1\""));
+    assert!(results.contains("\"default_off_harness\":true"));
+    assert!(results.contains("\"opt_in_enabled\":true"));
+    assert!(results.contains("\"physical_telemetry_status\":\"unavailable\""));
+    assert!(results.contains("\"commit\":\"046a1626642f804033cd05330dced47955acdf58\""));
+    assert!(results.contains("\"name\":\"memt_latent_inplace_no_rollback\""));
+    assert!(results.contains("\"name\":\"memt_latent_snapshot_rollback_replay\""));
+    assert!(results.contains("\"name\":\"hybrid_memt_snapshot_plus_lineage\""));
+    assert!(results.contains("\"name\":\"active_records\""));
+    assert!(results.contains("\"name\":\"lineage_retraction_supersession\""));
+    assert!(results.contains("\"execution_boundary\":\"unavailable_external_runtime\""));
+
+    let overwrite = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+        .args(["memt-latent-state-benchmark", "--out"])
+        .arg(&run1)
+        .output()
+        .unwrap();
+    assert!(
+        !overwrite.status.success(),
+        "memt-latent-state-benchmark overwrote existing dir"
+    );
+
+    fs::remove_dir_all(run1).unwrap();
+    fs::remove_dir_all(run2).unwrap();
+}

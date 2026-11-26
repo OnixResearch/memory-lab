@@ -95,6 +95,12 @@ explicitly separate from `executed_native_binary` (`unavailable` offline).
 - Proposal-only related work: all benchmark/accuracy figures cited in the upstream post are the author's own unverified claims, remain strictly **non-gating**, and are not Memory Lab targets or reproduced external checkpoints.
 - `src/rwkv_retrievability_adapters.rs` implements a default-off (`RwkvRetrievabilityConfig::default().enabled == false`) pure-Rust RWKV-style recurrent state decay/retrievability predictor (`bounded_contract_harness`) calibrated on a disjoint synthetic training split against deterministic recency/LRU, LFU, and FSRS-style power-law baselines, while any external Anki RWKV checkpoint remains explicitly separated as `unavailable_external_runtime`.
 
+## Observed commit pin for MemT-1.0 latent FP32 delta-rule state (#19)
+
+- `MemTensor/MemT-1.0-Pro`: inspected commit `046a1626642f804033cd05330dced47955acdf58` (`modeling_memt.py:67-198`, `arXiv:2610.26825`, `OpenMDW-1.1`; model family includes 36B `MemT-1.0-Nano` with 10M dynamic FP32 associative state). Describes constant-size FP32 Gated DeltaNet-2 associative state with `.safetensors` `save_state` / `create_session(state=...)`, read-only frozen queries (`commit=False`), and turn-boundary writes (`commit=True`).
+- Upstream benchmark rankings in `arXiv:2610.26825` are unverified author claims and strictly **non-gating**; `modeling_memt.py` was not copied into Memory Lab.
+- `src/memt_latent_state_adapters.rs` implements a default-off (`MemtLatentStateConfig::default().enabled == false`) pure-Rust `bounded_contract_harness` evaluating FP32 Gated DeltaNet-2 state (in-place overwrite without rollback vs explicit `.safetensors` snapshot-rollback replay vs hybrid snapshot+lineage vs `active-records` & `lineage-retraction-supersession`), while live `MemT-1.0-Nano` GPU execution remains explicitly separated as `unavailable_external_runtime`.
+
 All offline contract harnesses keep `execution_mode = "bounded_contract_harness"`
 strictly separate from `unavailable_external_runtime` (`unavailable` offline)
 and never fabricate live external runtime execution or physical telemetry.
