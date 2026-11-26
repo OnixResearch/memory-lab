@@ -46,5 +46,7 @@ The pinned MemT-1.0 latent FP32 delta-rule state vs explicit retractable memory 
 - [`memt-latent-state-comparison`](changes/memt-latent-state-comparison/proposal.md)
 The pinned PageIndex hierarchical tree-navigation retrieval comparison (#20, default-off) lives in:
 - [`pageindex-tree-navigation-comparison`](changes/pageindex-tree-navigation-comparison/proposal.md)
+The closed-loop ontology construction + SHACL/OWL validation comparison (#23, default-off) lives in:
+- [`ontology-shacl-validation-comparison`](changes/ontology-shacl-validation-comparison/proposal.md)
 Changes remain active until their acceptance checks have retained evidence. Code
 existence, planned CI, and issue creation do not complete a verification task.
