@@ -76,6 +76,7 @@ pub mod sha256;
 pub mod shelley_compaction;
 pub mod shelley_compaction_adapters;
 pub mod shelley_compaction_fixture;
+pub mod sleep_replay_syntax;
 pub mod transcript;
 
 /// An assertion has an immutable identity. Corrections retract an old identity

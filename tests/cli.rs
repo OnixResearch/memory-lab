@@ -1048,3 +1048,69 @@ fn neurowl_bfo_cli_is_2run_byte_identical_empty_complete_no_home_leak_and_no_ove
     fs::remove_dir_all(run1).unwrap();
     fs::remove_dir_all(run2).unwrap();
 }
+
+#[test]
+fn sleep_replay_syntax_cli_is_default_off_2run_byte_identical_no_leak_and_no_overwrite() {
+    // Must fail closed without --enable-experiment and create no directory.
+    let disabled_dir = fresh_path();
+    let disabled = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+        .args(["sleep-replay-syntax-benchmark", "--out"])
+        .arg(&disabled_dir)
+        .output()
+        .unwrap();
+    assert_eq!(disabled.status.code(), Some(2));
+    assert!(!disabled_dir.exists());
+
+    let run1 = fresh_path();
+    let run2 = fresh_path();
+    for dir in [&run1, &run2] {
+        let out = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+            .args([
+                "sleep-replay-syntax-benchmark",
+                "--enable-experiment",
+                "--out",
+            ])
+            .arg(dir)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "sleep-replay-syntax-benchmark failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    for name in ["inputs.json", "results.json", "summary.md", "COMPLETE"] {
+        let b1 = fs::read(run1.join(name)).unwrap();
+        let b2 = fs::read(run2.join(name)).unwrap();
+        assert_eq!(b1, b2, "sleep-replay-syntax-benchmark mismatch in {name}");
+        let text = String::from_utf8_lossy(&b1);
+        for forbidden in ["/home/", "/Users/", "/root/", "/nix/store/", "192.168."] {
+            assert!(
+                !text.contains(forbidden),
+                "sleep-replay-syntax-benchmark {name} leaked {forbidden}"
+            );
+        }
+    }
+    assert!(fs::read(run1.join("COMPLETE")).unwrap().is_empty());
+
+    let results = fs::read_to_string(run1.join("results.json")).unwrap();
+    assert!(results.contains("\"schema\":\"memory-lab.sleep-replay-syntax-report.v1\""));
+    assert!(results.contains("\"default_off_enforced\":true"));
+    assert!(results.contains("\"overall_verdict\":\"pass_natural_syntax_and_zero_bleed_cls\""));
+    assert!(results.contains("\"collateral_bleed_count\":0"));
+
+    let overwrite = Command::new(env!("CARGO_BIN_EXE_memory-lab"))
+        .args([
+            "sleep-replay-syntax-benchmark",
+            "--enable-experiment",
+            "--out",
+        ])
+        .arg(&run1)
+        .output()
+        .unwrap();
+    assert!(!overwrite.status.success());
+
+    fs::remove_dir_all(run1).unwrap();
+    fs::remove_dir_all(run2).unwrap();
+}

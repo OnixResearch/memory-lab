@@ -1,0 +1,84 @@
+{
+  "schema": "memory-lab.sleep-replay-syntax-evidence.v1",
+  "scope": "Strictly default-off (--enable-experiment) pure-Rust bounded harness for precedence-aware natural-syntax sleep-replay serialization (codifying OnixResearch/rsi-lab Wave E2 3.57x fully-parenthesized NLL inflation) and real rsi-lab Vault 00..40 supersession & transitive-retraction CLS regression fixtures (Z6->Z7, X5/X6, Y6->Y6-v3, E1 formal blind advance, 0 collateral bleed on 4 unaffected controls).",
+  "suite_id": "sleep-replay-syntax-and-rsi-vault-00-40-cls-v1",
+  "default_off_harness": true,
+  "physical_telemetry_status": "unavailable",
+  "source_revision": null,
+  "source_identity": "sha256 of the exact tested source files below",
+  "source_files": {
+    "Cargo.toml": "7d02256cd568ac7bbe18abade0c359b1ff3d236b9907dfa87936e9bf045a594e",
+    "Cargo.lock": "20d4a4601f745a8073babb5d4621ae6e7a9ebedcf1b8866fd3773165507dd388",
+    "rust-toolchain.toml": "b323b19900e4b811af0a8facce5ec11249ed135ae5a46ff5c0be90067521e11f",
+    "flake.nix": "be09753ce26fdcb1f0877c1b132c33da162eeb241c9d56fe96a71a35c7c97405",
+    "flake.lock": "c545c139b85b410770113109201ea6cba0481d0b931feaeaca485d9cd6515907",
+    "src/lib.rs": "786cd1f049feb4ae3fed53214b7e3fde223e80773c27bc0af37ff80c8cb177bb",
+    "src/main.rs": "7858bc8fafa449d4da0b23e5ed0cbeddeb5d9e8780b7939be4ac21293d06dae1",
+    "src/erratum.rs": "7ad2b2ade32dec41bf8b8e1e9497df9437c0e9ff78967061746e3f6103ee47ec",
+    "src/erratum_adapters.rs": "ee226b04d802b45c8dcaeebdc748c744dc1112d5bb4b72b069c1396fec3a5079",
+    "src/erratum_oracle.rs": "967a862fd4d60d178b54ca523d81e9d47700f29d05eafdfc8a4017616fb0241e",
+    "src/sha256.rs": "d4e8a8154f9c65934ad68b1441b644063ea3a84f41e5e23fb5c100169ed99ce3",
+    "src/sleep_replay_syntax.rs": "0cb8c7f6c404e196b4aadabe4fcb4be2d61bfbe7600f159364391d80389601d0",
+    "src/render_sleep_replay_syntax.rs": "b880386796b73cf7454a9d60ca932e72f6d692636fd94d28328d84fc6cf245c7",
+    "tests/cli.rs": "5efbc1803c7dafe2322c63469f0c04d47d0171e57f0258d9cf11a354493d897d",
+    "tests/sleep_replay_syntax.rs": "136e6416cbd6ce4bd4d111817799feef064f9327763efd9fb456dc4a84704929"
+  },
+  "artifacts": {
+    "benchmark/inputs.json": "72b937f73a041799ed97e90add5b6b7400dcc99e195a2577f72b696e757dd815",
+    "benchmark/results.json": "4b6cbaab3a7b7e4a4719a5cbac4490662a0affac09ec5cde65d82845a613a08b",
+    "benchmark/summary.md": "2af710d6a5160e5c85298df24191e1704d25dc78034a7722481fecef69640dda",
+    "benchmark/COMPLETE": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "COMPLETE": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tool_versions": {
+    "rustc": "rustc 1.85.1 (4eb161250 2025-03-15)",
+    "cargo": "cargo 1.85.1 (d73d2caf9 2024-12-31)",
+    "clippy": "clippy 0.1.85 (4eb161250e 2025-03-15)"
+  },
+  "tests_passed": 110,
+  "tests_failed": 0,
+  "checks": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "-j",
+        "4",
+        "--all-targets",
+        "--offline",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-j",
+        "4",
+        "--offline",
+        "--locked"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "repeatability": {
+    "runs_per_command": 2,
+    "commands_verified_byte_identical": [
+      "sleep-replay-syntax-benchmark"
+    ]
+  }
+}

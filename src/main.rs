@@ -12,6 +12,7 @@ mod render_ontology_shacl;
 mod render_pageindex_tree;
 mod render_rwkv_retrievability;
 mod render_shelley_compaction;
+mod render_sleep_replay_syntax;
 
 use std::collections::BTreeMap;
 use std::env;
@@ -54,6 +55,9 @@ use memory_lab::semantic_id::evaluate_semantic_id;
 use memory_lab::shelley_compaction::ShelleyCompactionConfig;
 use memory_lab::shelley_compaction_adapters::evaluate_shelley_compaction;
 use memory_lab::shelley_compaction_fixture::shelley_auto_compaction_suite;
+use memory_lab::sleep_replay_syntax::{
+    default_sleep_replay_syntax_suite, evaluate_sleep_replay_syntax, SleepReplaySyntaxConfig,
+};
 use memory_lab::transcript::evaluate_transcript;
 use memory_lab::{
     action_outcome_adapters, action_outcome_fixture, adapters, bitemporal_adapters,
@@ -125,17 +129,27 @@ use crate::render_shelley_compaction::{
     shelley_compaction_inputs_json, shelley_compaction_report_json,
     shelley_compaction_summary_markdown,
 };
+use crate::render_sleep_replay_syntax::{
+    sleep_replay_syntax_inputs_json, sleep_replay_syntax_report_json,
+    sleep_replay_syntax_summary_markdown,
+};
 
-const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab shelley-compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab benchmark-fast-weight-sidecars --out NEW_DIRECTORY\n  memory-lab rwkv-retrievability-benchmark --out NEW_DIRECTORY\n  memory-lab memt-latent-state-benchmark --out NEW_DIRECTORY\n  memory-lab pageindex-tree-benchmark --out NEW_DIRECTORY\n  memory-lab ontology-shacl-benchmark --out NEW_DIRECTORY\n  memory-lab neurowl-bfo-abduction-benchmark --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
+const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab shelley-compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab benchmark-fast-weight-sidecars --out NEW_DIRECTORY\n  memory-lab rwkv-retrievability-benchmark --out NEW_DIRECTORY\n  memory-lab memt-latent-state-benchmark --out NEW_DIRECTORY\n  memory-lab pageindex-tree-benchmark --out NEW_DIRECTORY\n  memory-lab ontology-shacl-benchmark --out NEW_DIRECTORY\n  memory-lab neurowl-bfo-abduction-benchmark --out NEW_DIRECTORY\n  memory-lab sleep-replay-syntax-benchmark --enable-experiment --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
 
 enum Command {
     Help,
     Benchmark(PathBuf),
     RsiErratumBenchmark(PathBuf),
     BitemporalBenchmark(PathBuf),
-    ValidateAdapterTranscript { input: PathBuf, out: PathBuf },
+    ValidateAdapterTranscript {
+        input: PathBuf,
+        out: PathBuf,
+    },
     RunBindingBenchmark(PathBuf),
-    VerifyRunBinding { run_dir: PathBuf, out: PathBuf },
+    VerifyRunBinding {
+        run_dir: PathBuf,
+        out: PathBuf,
+    },
     RetrievalReaderBenchmark(PathBuf),
     ActionOutcomeBenchmark(PathBuf),
     CompactionBenchmark(PathBuf),
@@ -157,6 +171,10 @@ enum Command {
     PageIndexTreeBenchmark(PathBuf),
     OntologyShaclBenchmark(PathBuf),
     NeurowlBfoAbductionBenchmark(PathBuf),
+    SleepReplaySyntaxBenchmark {
+        enable_experiment: bool,
+        out: PathBuf,
+    },
 }
 
 fn is_valid_path_arg(arg: &str) -> bool {
@@ -323,6 +341,51 @@ fn parse(args: &[String]) -> Result<Command, String> {
         {
             Ok(Command::NeurowlBfoAbductionBenchmark(PathBuf::from(path)))
         }
+        [command, rest @ ..] if command == "sleep-replay-syntax-benchmark" => {
+            let usage = "sleep-replay-syntax-benchmark --enable-experiment --out NEW_DIRECTORY";
+            let mut enable_experiment = false;
+            let mut out: Option<PathBuf> = None;
+            let mut i = 0;
+            while i < rest.len() {
+                match rest[i].as_str() {
+                    "--enable-experiment" => {
+                        if enable_experiment {
+                            return Err(format!(
+                                "duplicate --enable-experiment; expected `{usage}`"
+                            ));
+                        }
+                        enable_experiment = true;
+                        i += 1;
+                    }
+                    "--out" => {
+                        let Some(val) = rest.get(i + 1) else {
+                            return Err(format!("missing value for --out; expected `{usage}`"));
+                        };
+                        if !is_valid_path_arg(val) {
+                            return Err(format!("invalid --out path; expected `{usage}`"));
+                        }
+                        if out.is_some() {
+                            return Err(format!("duplicate --out; expected `{usage}`"));
+                        }
+                        out = Some(PathBuf::from(val));
+                        i += 2;
+                    }
+                    other => return Err(format!("unexpected flag {other}; expected `{usage}`")),
+                }
+            }
+            if !enable_experiment {
+                return Err(format!(
+                    "sleep-replay-syntax-benchmark is strictly default-off; pass --enable-experiment (`{usage}`)"
+                ));
+            }
+            let Some(out_path) = out else {
+                return Err(format!("missing required --out; expected `{usage}`"));
+            };
+            Ok(Command::SleepReplaySyntaxBenchmark {
+                enable_experiment,
+                out: out_path,
+            })
+        }
         [command, flag1, val1, flag2, val2] if command == "verify-run-binding" => {
             if flag1 == "--run-dir"
                 && flag2 == "--out"
@@ -419,6 +482,10 @@ fn main() -> ExitCode {
         Command::PageIndexTreeBenchmark(path) => pageindex_tree_benchmark(&path),
         Command::OntologyShaclBenchmark(path) => ontology_shacl_benchmark(&path),
         Command::NeurowlBfoAbductionBenchmark(path) => neurowl_bfo_abduction_benchmark(&path),
+        Command::SleepReplaySyntaxBenchmark {
+            enable_experiment,
+            out,
+        } => sleep_replay_syntax_benchmark(enable_experiment, &out),
     };
     match result {
         Ok(summary) => {
@@ -1035,6 +1102,29 @@ fn neurowl_bfo_abduction_benchmark(path: &Path) -> Result<String, String> {
     Ok(summary)
 }
 
+fn sleep_replay_syntax_benchmark(enable_experiment: bool, path: &Path) -> Result<String, String> {
+    let suite = default_sleep_replay_syntax_suite();
+    let report = evaluate_sleep_replay_syntax(
+        &suite,
+        SleepReplaySyntaxConfig {
+            enabled: enable_experiment,
+        },
+    )?;
+    let inputs = sleep_replay_syntax_inputs_json(&suite);
+    let results = sleep_replay_syntax_report_json(&report);
+    let summary = sleep_replay_syntax_summary_markdown(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
 fn answer_json(answer: &Answer) -> String {
     let (status, values) = match answer {
         Answer::Unknown => ("unknown", Vec::new()),
@@ -1188,6 +1278,20 @@ mod tests {
             vec!["ontology-shacl-benchmark", "--out", "dir", "--extra"],
             vec!["neurowl-bfo-abduction-benchmark", "--out", "--bad"],
             vec!["neurowl-bfo-abduction-benchmark", "--out", "dir", "--extra"],
+            vec!["sleep-replay-syntax-benchmark", "--out", "dir"],
+            vec![
+                "sleep-replay-syntax-benchmark",
+                "--enable-experiment",
+                "--out",
+                "--bad",
+            ],
+            vec![
+                "sleep-replay-syntax-benchmark",
+                "--enable-experiment",
+                "--out",
+                "dir",
+                "--extra",
+            ],
             vec!["validate-adapter-transcript", "--input", "a.json"],
             vec![
                 "validate-adapter-transcript",
