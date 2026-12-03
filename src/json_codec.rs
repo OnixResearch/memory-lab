@@ -18,9 +18,11 @@ use memory_lab::transcript::{
 use memory_lab::Count;
 
 pub const MAX_TRANSCRIPT_BYTES: usize = 262_144;
+pub const MAX_REPAIR_MEMORY_INPUT_BYTES: usize = 1_048_576;
 pub const MAX_JSON_DEPTH: usize = 16;
 pub const MAX_JSON_STRING_BYTES: usize = 1_024;
 pub const MAX_JSON_ARRAY_ITEMS: usize = 512;
+pub const MAX_REPAIR_JSON_ARRAY_ITEMS: usize = 2_048;
 pub const MAX_JSON_OBJECT_FIELDS: usize = 64;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -55,13 +57,15 @@ pub fn quoted(value: &str) -> String {
 struct Parser<'a> {
     bytes: &'a [u8],
     pos: usize,
+    max_array_items: usize,
 }
 
 impl<'a> Parser<'a> {
-    fn new(input: &'a str) -> Self {
+    fn new(input: &'a str, max_array_items: usize) -> Self {
         Self {
             bytes: input.as_bytes(),
             pos: 0,
+            max_array_items,
         }
     }
 
@@ -233,9 +237,10 @@ impl<'a> Parser<'a> {
             return Ok(JsonValue::Array(items));
         }
         loop {
-            if items.len() >= MAX_JSON_ARRAY_ITEMS {
+            if items.len() >= self.max_array_items {
                 return Err(format!(
-                    "JSON array exceeds {MAX_JSON_ARRAY_ITEMS}-item bound"
+                    "JSON array exceeds {}-item bound",
+                    self.max_array_items
                 ));
             }
             items.push(self.parse_value(depth)?);
@@ -297,14 +302,22 @@ impl<'a> Parser<'a> {
 }
 
 pub fn parse_json_bounded(raw: &[u8]) -> Result<JsonValue, String> {
-    if raw.len() > MAX_TRANSCRIPT_BYTES {
+    parse_json_with_limits(raw, MAX_TRANSCRIPT_BYTES, MAX_JSON_ARRAY_ITEMS)
+}
+
+pub fn parse_json_with_limits(
+    raw: &[u8],
+    max_bytes: usize,
+    max_array_items: usize,
+) -> Result<JsonValue, String> {
+    if raw.len() > max_bytes {
         return Err(format!(
-            "input payload exceeds {MAX_TRANSCRIPT_BYTES}-byte bound ({} bytes)",
+            "input payload exceeds {max_bytes}-byte bound ({} bytes)",
             raw.len()
         ));
     }
     let text = std::str::from_utf8(raw).map_err(|_| "input payload is not valid UTF-8")?;
-    let mut parser = Parser::new(text);
+    let mut parser = Parser::new(text, max_array_items);
     let value = parser.parse_value(0)?;
     parser.skip_ws();
     if parser.pos != parser.bytes.len() {
@@ -316,14 +329,17 @@ pub fn parse_json_bounded(raw: &[u8]) -> Result<JsonValue, String> {
     Ok(value)
 }
 
-fn expect_object(value: JsonValue, ctx: &str) -> Result<BTreeMap<String, JsonValue>, String> {
+pub(crate) fn expect_object(
+    value: JsonValue,
+    ctx: &str,
+) -> Result<BTreeMap<String, JsonValue>, String> {
     match value {
         JsonValue::Object(map) => Ok(map),
         _ => Err(format!("{ctx} must be a JSON object")),
     }
 }
 
-fn take_field(
+pub(crate) fn take_field(
     map: &mut BTreeMap<String, JsonValue>,
     key: &str,
     ctx: &str,
@@ -332,21 +348,24 @@ fn take_field(
         .ok_or_else(|| format!("missing required field '{key}' in {ctx}"))
 }
 
-fn reject_extra_fields(map: &BTreeMap<String, JsonValue>, ctx: &str) -> Result<(), String> {
+pub(crate) fn reject_extra_fields(
+    map: &BTreeMap<String, JsonValue>,
+    ctx: &str,
+) -> Result<(), String> {
     if let Some(extra) = map.keys().next() {
         return Err(format!("unexpected field '{extra}' in {ctx}"));
     }
     Ok(())
 }
 
-fn expect_string(value: JsonValue, ctx: &str) -> Result<String, String> {
+pub(crate) fn expect_string(value: JsonValue, ctx: &str) -> Result<String, String> {
     match value {
         JsonValue::Str(s) => Ok(s),
         _ => Err(format!("{ctx} must be a string")),
     }
 }
 
-fn expect_opt_string(value: JsonValue, ctx: &str) -> Result<Option<String>, String> {
+pub(crate) fn expect_opt_string(value: JsonValue, ctx: &str) -> Result<Option<String>, String> {
     match value {
         JsonValue::Null => Ok(None),
         JsonValue::Str(s) => Ok(Some(s)),
@@ -354,14 +373,28 @@ fn expect_opt_string(value: JsonValue, ctx: &str) -> Result<Option<String>, Stri
     }
 }
 
-fn expect_uint(value: JsonValue, ctx: &str) -> Result<u64, String> {
+pub(crate) fn expect_uint(value: JsonValue, ctx: &str) -> Result<u64, String> {
     match value {
         JsonValue::UInt(n) => Ok(n),
         _ => Err(format!("{ctx} must be an unsigned integer")),
     }
 }
 
-fn expect_string_array(value: JsonValue, ctx: &str) -> Result<Vec<String>, String> {
+pub(crate) fn expect_bool(value: JsonValue, ctx: &str) -> Result<bool, String> {
+    match value {
+        JsonValue::Bool(b) => Ok(b),
+        _ => Err(format!("{ctx} must be a boolean")),
+    }
+}
+
+pub(crate) fn expect_array(value: JsonValue, ctx: &str) -> Result<Vec<JsonValue>, String> {
+    match value {
+        JsonValue::Array(items) => Ok(items),
+        _ => Err(format!("{ctx} must be a JSON array")),
+    }
+}
+
+pub(crate) fn expect_string_array(value: JsonValue, ctx: &str) -> Result<Vec<String>, String> {
     match value {
         JsonValue::Array(items) => items
             .into_iter()
@@ -572,13 +605,6 @@ pub fn parse_adapter_transcript(raw: &[u8]) -> Result<AdapterTranscript, String>
         },
         responses,
     })
-}
-
-fn expect_bool(value: JsonValue, ctx: &str) -> Result<bool, String> {
-    match value {
-        JsonValue::Bool(b) => Ok(b),
-        _ => Err(format!("{ctx} must be a boolean")),
-    }
 }
 
 fn expect_opt_bool(value: JsonValue, ctx: &str) -> Result<Option<bool>, String> {

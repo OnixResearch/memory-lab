@@ -10,6 +10,7 @@ mod render_memt_latent_state;
 mod render_neurowl_bfo;
 mod render_ontology_shacl;
 mod render_pageindex_tree;
+mod render_rsi_repair_memory;
 mod render_rwkv_retrievability;
 mod render_shelley_compaction;
 mod render_sleep_replay_syntax;
@@ -47,6 +48,13 @@ use memory_lab::pageindex_tree_adapters::evaluate_pageindex_tree;
 use memory_lab::pageindex_tree_fixture::default_pageindex_tree_suite;
 use memory_lab::proof_evidence::evaluate_proof_evidence;
 use memory_lab::retrieval_reader::evaluate_retrieval_reader;
+use memory_lab::rsi_repair_memory::{
+    RepairPatternStore, MAX_STORE_ENTRIES, REPAIR_MEMORY_AB_RECEIPT_SCHEMA,
+    REPAIR_MEMORY_RETRIEVAL_REPORT_SCHEMA,
+};
+use memory_lab::rsi_repair_memory_fixture::{
+    default_rsi_repair_memory_suite, evaluate_rsi_repair_memory_benchmark,
+};
 use memory_lab::run_binding::{evaluate_run_binding_suite, verify_retained_run, RetainedRunInput};
 use memory_lab::rwkv_retrievability::RwkvRetrievabilityConfig;
 use memory_lab::rwkv_retrievability_adapters::evaluate_rwkv_retrievability;
@@ -74,7 +82,7 @@ use memory_lab::{
 
 use crate::json_codec::{
     parse_adapter_transcript, parse_retained_observations, parse_run_manifest, quoted,
-    MAX_TRANSCRIPT_BYTES,
+    MAX_REPAIR_MEMORY_INPUT_BYTES, MAX_TRANSCRIPT_BYTES,
 };
 use crate::render::{
     bitemporal_inputs_json, bitemporal_report_json, bitemporal_summary_markdown,
@@ -121,6 +129,14 @@ use crate::render_ontology_shacl::{
 use crate::render_pageindex_tree::{
     pageindex_tree_inputs_json, pageindex_tree_report_json, pageindex_tree_summary_markdown,
 };
+use crate::render_rsi_repair_memory::{
+    parse_ab_input_json, parse_retrieval_request_json, render_ab_inputs_summary_json,
+    render_ab_receipt_sealed_json, render_ab_receipt_summary_md,
+    render_batch_retrieval_sealed_json, render_benchmark_inputs_json,
+    render_benchmark_report_sealed_json, render_benchmark_summary_md,
+    render_fail_closed_error_json, render_fail_closed_summary_md,
+    render_retrieval_inputs_summary_json, render_retrieval_summary_md,
+};
 use crate::render_rwkv_retrievability::{
     rwkv_retrievability_inputs_json, rwkv_retrievability_report_json,
     rwkv_retrievability_summary_markdown,
@@ -134,7 +150,7 @@ use crate::render_sleep_replay_syntax::{
     sleep_replay_syntax_summary_markdown,
 };
 
-const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab shelley-compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab benchmark-fast-weight-sidecars --out NEW_DIRECTORY\n  memory-lab rwkv-retrievability-benchmark --out NEW_DIRECTORY\n  memory-lab memt-latent-state-benchmark --out NEW_DIRECTORY\n  memory-lab pageindex-tree-benchmark --out NEW_DIRECTORY\n  memory-lab ontology-shacl-benchmark --out NEW_DIRECTORY\n  memory-lab neurowl-bfo-abduction-benchmark --out NEW_DIRECTORY\n  memory-lab sleep-replay-syntax-benchmark --enable-experiment --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
+const HELP: &str = "Memory Lab: reproducible correction/retraction comparisons\n\nUsage:\n  memory-lab benchmark --out NEW_DIRECTORY\n  memory-lab rsi-erratum-benchmark --out NEW_DIRECTORY\n  memory-lab bitemporal-benchmark --out NEW_DIRECTORY\n  memory-lab validate-adapter-transcript --input FILE --out NEW_DIRECTORY\n  memory-lab run-binding-benchmark --out NEW_DIRECTORY\n  memory-lab verify-run-binding --run-dir DIR --out NEW_DIRECTORY\n  memory-lab retrieval-reader-benchmark --out NEW_DIRECTORY\n  memory-lab action-outcome-benchmark --out NEW_DIRECTORY\n  memory-lab compaction-benchmark --out NEW_DIRECTORY\n  memory-lab shelley-compaction-benchmark --out NEW_DIRECTORY\n  memory-lab curator-benchmark --out NEW_DIRECTORY\n  memory-lab mneme-memory-ir-benchmark --out NEW_DIRECTORY\n  memory-lab proof-evidence-benchmark --out NEW_DIRECTORY\n  memory-lab semantic-id-benchmark --out NEW_DIRECTORY\n  memory-lab corpus-prep-benchmark --out NEW_DIRECTORY\n  memory-lab label-filtered-ann-benchmark --out NEW_DIRECTORY\n  memory-lab graphiti-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab memento-casebank-benchmark --out NEW_DIRECTORY\n  memory-lab meta-ram-benchmark --out NEW_DIRECTORY\n  memory-lab memorilla-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab cognee-adapter-benchmark --out NEW_DIRECTORY\n  memory-lab benchmark-fast-weight-sidecars --out NEW_DIRECTORY\n  memory-lab rwkv-retrievability-benchmark --out NEW_DIRECTORY\n  memory-lab memt-latent-state-benchmark --out NEW_DIRECTORY\n  memory-lab pageindex-tree-benchmark --out NEW_DIRECTORY\n  memory-lab ontology-shacl-benchmark --out NEW_DIRECTORY\n  memory-lab neurowl-bfo-abduction-benchmark --out NEW_DIRECTORY\n  memory-lab sleep-replay-syntax-benchmark --enable-experiment --out NEW_DIRECTORY\n  memory-lab rsi-repair-memory-benchmark --out NEW_DIRECTORY\n  memory-lab rsi-repair-memory-retrieve --input FILE --out NEW_DIRECTORY\n  memory-lab rsi-repair-memory-ab-receipt --input FILE --out NEW_DIRECTORY\n  memory-lab --help\n\nWrites inputs.json, results.json, summary.md, and a final COMPLETE marker.\nThe output directory must not already exist; its parent must exist.\nSynthetic baselines and bounded contract harnesses do not execute live external binaries or model weights.\n";
 
 enum Command {
     Help,
@@ -173,6 +189,15 @@ enum Command {
     NeurowlBfoAbductionBenchmark(PathBuf),
     SleepReplaySyntaxBenchmark {
         enable_experiment: bool,
+        out: PathBuf,
+    },
+    RsiRepairMemoryBenchmark(PathBuf),
+    RsiRepairMemoryRetrieve {
+        input: PathBuf,
+        out: PathBuf,
+    },
+    RsiRepairMemoryAbReceipt {
+        input: PathBuf,
         out: PathBuf,
     },
 }
@@ -341,6 +366,13 @@ fn parse(args: &[String]) -> Result<Command, String> {
         {
             Ok(Command::NeurowlBfoAbductionBenchmark(PathBuf::from(path)))
         }
+        [command, flag, path]
+            if command == "rsi-repair-memory-benchmark"
+                && flag == "--out"
+                && is_valid_path_arg(path) =>
+        {
+            Ok(Command::RsiRepairMemoryBenchmark(PathBuf::from(path)))
+        }
         [command, rest @ ..] if command == "sleep-replay-syntax-benchmark" => {
             let usage = "sleep-replay-syntax-benchmark --enable-experiment --out NEW_DIRECTORY";
             let mut enable_experiment = false;
@@ -435,6 +467,55 @@ fn parse(args: &[String]) -> Result<Command, String> {
                 )
             }
         }
+        [command, flag1, val1, flag2, val2] if command == "rsi-repair-memory-retrieve" => {
+            if flag1 == "--input"
+                && flag2 == "--out"
+                && is_valid_path_arg(val1)
+                && is_valid_path_arg(val2)
+            {
+                Ok(Command::RsiRepairMemoryRetrieve {
+                    input: PathBuf::from(val1),
+                    out: PathBuf::from(val2),
+                })
+            } else if flag1 == "--out"
+                && flag2 == "--input"
+                && is_valid_path_arg(val1)
+                && is_valid_path_arg(val2)
+            {
+                Ok(Command::RsiRepairMemoryRetrieve {
+                    input: PathBuf::from(val2),
+                    out: PathBuf::from(val1),
+                })
+            } else {
+                Err("expected `rsi-repair-memory-retrieve --input FILE --out NEW_DIRECTORY`".into())
+            }
+        }
+        [command, flag1, val1, flag2, val2] if command == "rsi-repair-memory-ab-receipt" => {
+            if flag1 == "--input"
+                && flag2 == "--out"
+                && is_valid_path_arg(val1)
+                && is_valid_path_arg(val2)
+            {
+                Ok(Command::RsiRepairMemoryAbReceipt {
+                    input: PathBuf::from(val1),
+                    out: PathBuf::from(val2),
+                })
+            } else if flag1 == "--out"
+                && flag2 == "--input"
+                && is_valid_path_arg(val1)
+                && is_valid_path_arg(val2)
+            {
+                Ok(Command::RsiRepairMemoryAbReceipt {
+                    input: PathBuf::from(val2),
+                    out: PathBuf::from(val1),
+                })
+            } else {
+                Err(
+                    "expected `rsi-repair-memory-ab-receipt --input FILE --out NEW_DIRECTORY`"
+                        .into(),
+                )
+            }
+        }
         _ => Err("invalid command or arguments; run `memory-lab --help` for usage".into()),
     }
 }
@@ -486,6 +567,11 @@ fn main() -> ExitCode {
             enable_experiment,
             out,
         } => sleep_replay_syntax_benchmark(enable_experiment, &out),
+        Command::RsiRepairMemoryBenchmark(path) => rsi_repair_memory_benchmark(&path),
+        Command::RsiRepairMemoryRetrieve { input, out } => rsi_repair_memory_retrieve(&input, &out),
+        Command::RsiRepairMemoryAbReceipt { input, out } => {
+            rsi_repair_memory_ab_receipt(&input, &out)
+        }
     };
     match result {
         Ok(summary) => {
@@ -573,19 +659,21 @@ fn bitemporal_benchmark(path: &Path) -> Result<String, String> {
     Ok(summary)
 }
 
-fn read_bounded_file(path: &Path) -> Result<Vec<u8>, String> {
+fn read_bounded_file_with_limit(path: &Path, max_bytes: usize) -> Result<Vec<u8>, String> {
     let file = File::open(path)
-        .map_err(|error| format!("cannot open input transcript {}: {error}", path.display()))?;
+        .map_err(|error| format!("cannot open input file {}: {error}", path.display()))?;
     let mut buf = Vec::new();
-    file.take((MAX_TRANSCRIPT_BYTES + 1) as u64)
+    file.take((max_bytes + 1) as u64)
         .read_to_end(&mut buf)
-        .map_err(|error| format!("cannot read input transcript {}: {error}", path.display()))?;
-    if buf.len() > MAX_TRANSCRIPT_BYTES {
-        return Err(format!(
-            "input transcript exceeds {MAX_TRANSCRIPT_BYTES}-byte limit"
-        ));
+        .map_err(|error| format!("cannot read input file {}: {error}", path.display()))?;
+    if buf.len() > max_bytes {
+        return Err(format!("input file exceeds {max_bytes}-byte limit"));
     }
     Ok(buf)
+}
+
+fn read_bounded_file(path: &Path) -> Result<Vec<u8>, String> {
+    read_bounded_file_with_limit(path, MAX_TRANSCRIPT_BYTES)
 }
 
 fn validate_adapter_transcript(input: &Path, out: &Path) -> Result<String, String> {
@@ -1125,6 +1213,153 @@ fn sleep_replay_syntax_benchmark(enable_experiment: bool, path: &Path) -> Result
     Ok(summary)
 }
 
+fn rsi_repair_memory_benchmark(path: &Path) -> Result<String, String> {
+    let suite = default_rsi_repair_memory_suite();
+    let report = evaluate_rsi_repair_memory_benchmark(&suite).map_err(|e| e.to_string())?;
+    let inputs = render_benchmark_inputs_json(&suite);
+    let results = render_benchmark_report_sealed_json(&report);
+    let summary = render_benchmark_summary_md(&report);
+    write_output_bundle(
+        path,
+        &[
+            ("inputs.json", inputs.as_str()),
+            ("results.json", results.as_str()),
+            ("summary.md", summary.as_str()),
+            ("COMPLETE", ""),
+        ],
+    )?;
+    Ok(summary)
+}
+
+fn rsi_repair_memory_retrieve(input: &Path, out: &Path) -> Result<String, String> {
+    let raw = read_bounded_file_with_limit(input, MAX_REPAIR_MEMORY_INPUT_BYTES)?;
+    let payload = parse_retrieval_request_json(&raw)?;
+    let inputs = render_retrieval_inputs_summary_json(&payload);
+
+    let mut store = RepairPatternStore::new(MAX_STORE_ENTRIES, payload.exclusions)
+        .map_err(|e| e.to_string())?;
+    for entry in payload.entries {
+        if let Err(err) = store.insert(entry) {
+            let results =
+                render_fail_closed_error_json(REPAIR_MEMORY_RETRIEVAL_REPORT_SCHEMA, &err);
+            let summary =
+                render_fail_closed_summary_md("RSI Repair-Pattern Memory Retrieval", &err);
+            write_output_bundle(
+                out,
+                &[
+                    ("inputs.json", inputs.as_str()),
+                    ("results.json", results.as_str()),
+                    ("summary.md", summary.as_str()),
+                ],
+            )?;
+            return Err(err.to_string());
+        }
+    }
+
+    match store.evaluate_batch_retrieval(&payload.request) {
+        Ok(report) => {
+            let results = render_batch_retrieval_sealed_json(&report);
+            let summary = render_retrieval_summary_md(&report);
+            write_output_bundle(
+                out,
+                &[
+                    ("inputs.json", inputs.as_str()),
+                    ("results.json", results.as_str()),
+                    ("summary.md", summary.as_str()),
+                    ("COMPLETE", ""),
+                ],
+            )?;
+            Ok(summary)
+        }
+        Err(err) => {
+            let results =
+                render_fail_closed_error_json(REPAIR_MEMORY_RETRIEVAL_REPORT_SCHEMA, &err);
+            let summary =
+                render_fail_closed_summary_md("RSI Repair-Pattern Memory Retrieval", &err);
+            write_output_bundle(
+                out,
+                &[
+                    ("inputs.json", inputs.as_str()),
+                    ("results.json", results.as_str()),
+                    ("summary.md", summary.as_str()),
+                ],
+            )?;
+            Err(err.to_string())
+        }
+    }
+}
+
+fn rsi_repair_memory_ab_receipt(input: &Path, out: &Path) -> Result<String, String> {
+    let raw = read_bounded_file_with_limit(input, MAX_REPAIR_MEMORY_INPUT_BYTES)?;
+    let payload = parse_ab_input_json(&raw)?;
+    let inputs = render_ab_inputs_summary_json(&payload);
+
+    let mut store = RepairPatternStore::new(MAX_STORE_ENTRIES, payload.exclusions)
+        .map_err(|e| e.to_string())?;
+    for entry in payload.entries {
+        if let Err(err) = store.insert(entry) {
+            let results = render_fail_closed_error_json(REPAIR_MEMORY_AB_RECEIPT_SCHEMA, &err);
+            let summary =
+                render_fail_closed_summary_md("RSI Repair-Pattern Memory A/B Receipt", &err);
+            write_output_bundle(
+                out,
+                &[
+                    ("inputs.json", inputs.as_str()),
+                    ("results.json", results.as_str()),
+                    ("summary.md", summary.as_str()),
+                ],
+            )?;
+            return Err(err.to_string());
+        }
+    }
+
+    let receipt = match store.evaluate_paired_ab_lift(&payload.evaluation) {
+        Ok(r) => r,
+        Err(err) => {
+            let results = render_fail_closed_error_json(REPAIR_MEMORY_AB_RECEIPT_SCHEMA, &err);
+            let summary =
+                render_fail_closed_summary_md("RSI Repair-Pattern Memory A/B Receipt", &err);
+            write_output_bundle(
+                out,
+                &[
+                    ("inputs.json", inputs.as_str()),
+                    ("results.json", results.as_str()),
+                    ("summary.md", summary.as_str()),
+                ],
+            )?;
+            return Err(err.to_string());
+        }
+    };
+
+    let results = render_ab_receipt_sealed_json(&receipt);
+    let summary = render_ab_receipt_summary_md(&receipt);
+    if receipt.verdict.custody_clean() {
+        write_output_bundle(
+            out,
+            &[
+                ("inputs.json", inputs.as_str()),
+                ("results.json", results.as_str()),
+                ("summary.md", summary.as_str()),
+                ("COMPLETE", ""),
+            ],
+        )?;
+        Ok(summary)
+    } else {
+        write_output_bundle(
+            out,
+            &[
+                ("inputs.json", inputs.as_str()),
+                ("results.json", results.as_str()),
+                ("summary.md", summary.as_str()),
+            ],
+        )?;
+        Err(format!(
+            "FAIL_CLOSED_LEAKAGE: {} violation(s) detected in paired A/B evaluation",
+            receipt.leakage_violations.len()
+        ))
+    }
+}
+
 fn answer_json(answer: &Answer) -> String {
     let (status, values) = match answer {
         Answer::Unknown => ("unknown", Vec::new()),
@@ -1295,6 +1530,26 @@ mod tests {
             vec!["validate-adapter-transcript", "--input", "a.json"],
             vec![
                 "validate-adapter-transcript",
+                "--input",
+                "a.json",
+                "--out",
+                "dir",
+                "--extra",
+            ],
+            vec!["rsi-repair-memory-benchmark", "--out", "--bad"],
+            vec!["rsi-repair-memory-benchmark", "--out", "dir", "--extra"],
+            vec!["rsi-repair-memory-retrieve", "--input", "a.json"],
+            vec![
+                "rsi-repair-memory-retrieve",
+                "--input",
+                "a.json",
+                "--out",
+                "dir",
+                "--extra",
+            ],
+            vec!["rsi-repair-memory-ab-receipt", "--input", "a.json"],
+            vec![
+                "rsi-repair-memory-ab-receipt",
                 "--input",
                 "a.json",
                 "--out",

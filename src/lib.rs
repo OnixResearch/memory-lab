@@ -65,6 +65,8 @@ pub mod proof_evidence_fixture;
 pub mod retrieval_reader;
 pub mod retrieval_reader_adapters;
 pub mod retrieval_reader_fixture;
+pub mod rsi_repair_memory;
+pub mod rsi_repair_memory_fixture;
 pub mod run_binding;
 pub mod rwkv_retrievability;
 pub mod rwkv_retrievability_adapters;
