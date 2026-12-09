@@ -439,11 +439,9 @@ fn finalize_eviction_accounting(acc: &mut RwkvCostAccounting) {
         + acc.total_eviction_ops
         + acc.total_predict_ops
         + acc.total_retrieve_ops;
-    acc.eviction_ops_per_decision_milli = if acc.total_eviction_decisions == 0 {
-        0
-    } else {
-        (acc.total_eviction_ops * 1000) / acc.total_eviction_decisions
-    };
+    acc.eviction_ops_per_decision_milli = (acc.total_eviction_ops * 1000)
+        .checked_div(acc.total_eviction_decisions)
+        .unwrap_or(0);
 }
 
 fn update_peaks(

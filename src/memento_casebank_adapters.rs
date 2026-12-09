@@ -25,11 +25,7 @@ fn jaccard_milli(a: &BTreeSet<String>, b: &[String]) -> u32 {
     let b_set: BTreeSet<&str> = b.iter().map(String::as_str).collect();
     let inter = a.iter().filter(|t| b_set.contains(t.as_str())).count();
     let union = a.len() + b_set.len() - inter;
-    if union == 0 {
-        0
-    } else {
-        ((inter * 1000) / union) as u32
-    }
+    (inter * 1000).checked_div(union).unwrap_or(0) as u32
 }
 
 /// Faithful non-parametric Memento case-bank contract (`memory/np_memory.py#L65`).

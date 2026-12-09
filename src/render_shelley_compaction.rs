@@ -9,11 +9,7 @@ use memory_lab::shelley_compaction::{
 };
 use memory_lab::{Answer, Count};
 
-use crate::json_codec::quoted;
-
-fn count_json(count: &Count) -> String {
-    format!("{{\"hits\":{},\"total\":{}}}", count.hits, count.total)
-}
+use crate::json_codec::{count_json, quoted, str_array};
 
 fn fraction(count: &Count) -> String {
     if count.total == 0 {
@@ -21,11 +17,6 @@ fn fraction(count: &Count) -> String {
     } else {
         format!("{}/{}", count.hits, count.total)
     }
-}
-
-fn str_array(items: &[String]) -> String {
-    let encoded: Vec<_> = items.iter().map(|s| quoted(s)).collect();
-    format!("[{}]", encoded.join(","))
 }
 
 fn answer_json(ans: &Answer) -> String {

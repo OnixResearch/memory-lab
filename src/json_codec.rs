@@ -54,6 +54,143 @@ pub fn quoted(value: &str) -> String {
     out
 }
 
+pub fn count_json(count: &Count) -> String {
+    format!("{{\"hits\":{},\"total\":{}}}", count.hits, count.total)
+}
+
+pub fn opt_f64_json(opt: Option<f64>, decimals: usize) -> String {
+    match opt {
+        Some(v) if v.is_finite() => {
+            let clean = if v == 0.0 { 0.0 } else { v };
+            format!("{clean:.decimals$}")
+        }
+        _ => "null".into(),
+    }
+}
+
+pub fn count_with_rate_json(c: &Count) -> String {
+    format!(
+        "{{\"hits\":{},\"total\":{},\"rate\":{}}}",
+        c.hits,
+        c.total,
+        opt_f64_json(
+            memory_lab::memt_latent_state::safe_ratio(c.hits, c.total),
+            6
+        )
+    )
+}
+
+pub fn fraction(c: &Count) -> String {
+    if c.total == 0 {
+        "n/a (0 eligible)".into()
+    } else {
+        format!("{}/{}", c.hits, c.total)
+    }
+}
+
+pub fn str_array(items: &[String]) -> String {
+    let encoded: Vec<_> = items.iter().map(|s| quoted(s)).collect();
+    format!("[{}]", encoded.join(","))
+}
+
+pub fn provenance_json(p: &memory_lab::memt_latent_state::ProvenanceCitation) -> String {
+    match p {
+        memory_lab::memt_latent_state::ProvenanceCitation::Supported {
+            assertion_ids,
+            source_ids,
+        } => format!(
+            "{{\"status\":\"supported\",\"assertion_ids\":{},\"source_ids\":{}}}",
+            str_array(assertion_ids),
+            str_array(source_ids)
+        ),
+        memory_lab::memt_latent_state::ProvenanceCitation::Unsupported { reason } => format!(
+            "{{\"status\":\"unsupported\",\"reason\":{}}}",
+            quoted(reason)
+        ),
+    }
+}
+
+pub fn outcome_json(o: &memory_lab::memt_latent_state::ArmQueryOutcome) -> String {
+    match o {
+        memory_lab::memt_latent_state::ArmQueryOutcome::Answered(ans) => {
+            let body = match ans {
+                memory_lab::memt_latent_state::SemanticAnswer::Unknown => {
+                    "{\"status\":\"unknown\"}".into()
+                }
+                memory_lab::memt_latent_state::SemanticAnswer::Value { value, provenance } => {
+                    format!(
+                        "{{\"status\":\"value\",\"value\":{},\"provenance\":{}}}",
+                        quoted(value),
+                        provenance_json(provenance)
+                    )
+                }
+                memory_lab::memt_latent_state::SemanticAnswer::RetractedAbstain {
+                    erratum_status,
+                    provenance,
+                } => format!(
+                    "{{\"status\":\"retracted_abstain\",\"erratum_status\":{},\"provenance\":{}}}",
+                    quoted(erratum_status),
+                    provenance_json(provenance)
+                ),
+                memory_lab::memt_latent_state::SemanticAnswer::Conflict { values, provenance } => {
+                    format!(
+                        "{{\"status\":\"conflict\",\"values\":{},\"provenance\":{}}}",
+                        str_array(values),
+                        provenance_json(provenance)
+                    )
+                }
+            };
+            format!("{{\"outcome\":\"answered\",\"answer\":{body}}}")
+        }
+        memory_lab::memt_latent_state::ArmQueryOutcome::UnsupportedHistory { detail } => format!(
+            "{{\"outcome\":\"unsupported_history\",\"detail\":{}}}",
+            quoted(detail)
+        ),
+        memory_lab::memt_latent_state::ArmQueryOutcome::UnavailableExternalRuntime { detail } => {
+            format!(
+                "{{\"outcome\":\"unavailable_external_runtime\",\"detail\":{}}}",
+                quoted(detail)
+            )
+        }
+    }
+}
+
+pub fn correction_gold_json(g: &memory_lab::memt_latent_state::CorrectionGold) -> String {
+    match g {
+        memory_lab::memt_latent_state::CorrectionGold::Unknown => "{\"status\":\"unknown\"}".into(),
+        memory_lab::memt_latent_state::CorrectionGold::Value {
+            value,
+            assertion_ids,
+            source_ids,
+        } => format!(
+            "{{\"status\":\"value\",\"value\":{},\"assertion_ids\":{},\"source_ids\":{}}}",
+            quoted(value),
+            str_array(assertion_ids),
+            str_array(source_ids)
+        ),
+        memory_lab::memt_latent_state::CorrectionGold::RetractedAbstain {
+            erratum_status,
+            retracted_ids,
+            source_ids,
+        } => format!(
+            "{{\"status\":\"retracted_abstain\",\"erratum_status\":{},\"retracted_ids\":{},\"source_ids\":{}}}",
+            quoted(erratum_status),
+            str_array(retracted_ids),
+            str_array(source_ids)
+        ),
+        memory_lab::memt_latent_state::CorrectionGold::Conflict {
+            values,
+            assertion_ids,
+            source_ids,
+        } => format!(
+            "{{\"status\":\"conflict\",\"values\":{},\"assertion_ids\":{},\"source_ids\":{}}}",
+            str_array(values),
+            str_array(assertion_ids),
+            str_array(source_ids)
+        ),
+    }
+}
+
 struct Parser<'a> {
     bytes: &'a [u8],
     pos: usize,

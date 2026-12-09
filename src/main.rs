@@ -81,7 +81,7 @@ use memory_lab::{
 };
 
 use crate::json_codec::{
-    parse_adapter_transcript, parse_retained_observations, parse_run_manifest, quoted,
+    count_json, parse_adapter_transcript, parse_retained_observations, parse_run_manifest, quoted,
     MAX_REPAIR_MEMORY_INPUT_BYTES, MAX_TRANSCRIPT_BYTES,
 };
 use crate::render::{
@@ -204,6 +204,25 @@ enum Command {
 
 fn is_valid_path_arg(arg: &str) -> bool {
     !arg.is_empty() && !arg.starts_with('-')
+}
+
+fn parse_two_path_flags(
+    flag1: &str,
+    val1: &str,
+    flag2: &str,
+    val2: &str,
+    primary_flag: &str,
+    usage: &str,
+) -> Result<(PathBuf, PathBuf), String> {
+    if is_valid_path_arg(val1) && is_valid_path_arg(val2) {
+        if flag1 == primary_flag && flag2 == "--out" {
+            return Ok((PathBuf::from(val1), PathBuf::from(val2)));
+        }
+        if flag1 == "--out" && flag2 == primary_flag {
+            return Ok((PathBuf::from(val2), PathBuf::from(val1)));
+        }
+    }
+    Err(format!("expected `{usage}`"))
 }
 
 fn parse(args: &[String]) -> Result<Command, String> {
@@ -419,102 +438,48 @@ fn parse(args: &[String]) -> Result<Command, String> {
             })
         }
         [command, flag1, val1, flag2, val2] if command == "verify-run-binding" => {
-            if flag1 == "--run-dir"
-                && flag2 == "--out"
-                && is_valid_path_arg(val1)
-                && is_valid_path_arg(val2)
-            {
-                Ok(Command::VerifyRunBinding {
-                    run_dir: PathBuf::from(val1),
-                    out: PathBuf::from(val2),
-                })
-            } else if flag1 == "--out"
-                && flag2 == "--run-dir"
-                && is_valid_path_arg(val1)
-                && is_valid_path_arg(val2)
-            {
-                Ok(Command::VerifyRunBinding {
-                    run_dir: PathBuf::from(val2),
-                    out: PathBuf::from(val1),
-                })
-            } else {
-                Err("expected `verify-run-binding --run-dir DIR --out NEW_DIRECTORY`".into())
-            }
+            let (run_dir, out) = parse_two_path_flags(
+                flag1,
+                val1,
+                flag2,
+                val2,
+                "--run-dir",
+                "verify-run-binding --run-dir DIR --out NEW_DIRECTORY",
+            )?;
+            Ok(Command::VerifyRunBinding { run_dir, out })
         }
         [command, flag1, val1, flag2, val2] if command == "validate-adapter-transcript" => {
-            if flag1 == "--input"
-                && flag2 == "--out"
-                && is_valid_path_arg(val1)
-                && is_valid_path_arg(val2)
-            {
-                Ok(Command::ValidateAdapterTranscript {
-                    input: PathBuf::from(val1),
-                    out: PathBuf::from(val2),
-                })
-            } else if flag1 == "--out"
-                && flag2 == "--input"
-                && is_valid_path_arg(val1)
-                && is_valid_path_arg(val2)
-            {
-                Ok(Command::ValidateAdapterTranscript {
-                    input: PathBuf::from(val2),
-                    out: PathBuf::from(val1),
-                })
-            } else {
-                Err(
-                    "expected `validate-adapter-transcript --input FILE --out NEW_DIRECTORY`"
-                        .into(),
-                )
-            }
+            let (input, out) = parse_two_path_flags(
+                flag1,
+                val1,
+                flag2,
+                val2,
+                "--input",
+                "validate-adapter-transcript --input FILE --out NEW_DIRECTORY",
+            )?;
+            Ok(Command::ValidateAdapterTranscript { input, out })
         }
         [command, flag1, val1, flag2, val2] if command == "rsi-repair-memory-retrieve" => {
-            if flag1 == "--input"
-                && flag2 == "--out"
-                && is_valid_path_arg(val1)
-                && is_valid_path_arg(val2)
-            {
-                Ok(Command::RsiRepairMemoryRetrieve {
-                    input: PathBuf::from(val1),
-                    out: PathBuf::from(val2),
-                })
-            } else if flag1 == "--out"
-                && flag2 == "--input"
-                && is_valid_path_arg(val1)
-                && is_valid_path_arg(val2)
-            {
-                Ok(Command::RsiRepairMemoryRetrieve {
-                    input: PathBuf::from(val2),
-                    out: PathBuf::from(val1),
-                })
-            } else {
-                Err("expected `rsi-repair-memory-retrieve --input FILE --out NEW_DIRECTORY`".into())
-            }
+            let (input, out) = parse_two_path_flags(
+                flag1,
+                val1,
+                flag2,
+                val2,
+                "--input",
+                "rsi-repair-memory-retrieve --input FILE --out NEW_DIRECTORY",
+            )?;
+            Ok(Command::RsiRepairMemoryRetrieve { input, out })
         }
         [command, flag1, val1, flag2, val2] if command == "rsi-repair-memory-ab-receipt" => {
-            if flag1 == "--input"
-                && flag2 == "--out"
-                && is_valid_path_arg(val1)
-                && is_valid_path_arg(val2)
-            {
-                Ok(Command::RsiRepairMemoryAbReceipt {
-                    input: PathBuf::from(val1),
-                    out: PathBuf::from(val2),
-                })
-            } else if flag1 == "--out"
-                && flag2 == "--input"
-                && is_valid_path_arg(val1)
-                && is_valid_path_arg(val2)
-            {
-                Ok(Command::RsiRepairMemoryAbReceipt {
-                    input: PathBuf::from(val2),
-                    out: PathBuf::from(val1),
-                })
-            } else {
-                Err(
-                    "expected `rsi-repair-memory-ab-receipt --input FILE --out NEW_DIRECTORY`"
-                        .into(),
-                )
-            }
+            let (input, out) = parse_two_path_flags(
+                flag1,
+                val1,
+                flag2,
+                val2,
+                "--input",
+                "rsi-repair-memory-ab-receipt --input FILE --out NEW_DIRECTORY",
+            )?;
+            Ok(Command::RsiRepairMemoryAbReceipt { input, out })
         }
         _ => Err("invalid command or arguments; run `memory-lab --help` for usage".into()),
     }
@@ -1374,10 +1339,6 @@ fn answer_json(answer: &Answer) -> String {
         quoted(status),
         values.join(",")
     )
-}
-
-fn count_json(count: &Count) -> String {
-    format!("{{\"hits\":{},\"total\":{}}}", count.hits, count.total)
 }
 
 fn input_json(suite: &Suite) -> String {

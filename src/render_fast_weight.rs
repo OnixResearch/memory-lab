@@ -11,11 +11,7 @@ use memory_lab::fast_weight_sidecars::{
 };
 use memory_lab::Count;
 
-use crate::json_codec::quoted;
-
-fn count_json(count: &Count) -> String {
-    format!("{{\"hits\":{},\"total\":{}}}", count.hits, count.total)
-}
+use crate::json_codec::{count_json, quoted, str_array};
 
 fn fraction(count: &Count) -> String {
     if count.total == 0 {
@@ -62,11 +58,6 @@ fn budget_usage_json(u: &BudgetUsage) -> String {
         "{{\"steps_used\":{},\"tokens_used\":{},\"workspace_hops\":{},\"within_budget\":{}}}",
         u.steps_used, u.tokens_used, u.workspace_hops, u.within_budget
     )
-}
-
-fn str_array(items: &[String]) -> String {
-    let encoded: Vec<_> = items.iter().map(|s| quoted(s)).collect();
-    format!("[{}]", encoded.join(","))
 }
 
 fn claim_json(c: &ClaimRecord) -> String {

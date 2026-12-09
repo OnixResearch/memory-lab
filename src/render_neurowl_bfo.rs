@@ -7,53 +7,12 @@ use std::fmt::Write as FmtWrite;
 
 use memory_lab::bitemporal::ValidBound;
 use memory_lab::neurowl_bfo::{
-    safe_ratio, AbductionAccounting, AbductionGold, ArmQueryOutcome, BfoBitemporalAssertion,
-    BfoBitemporalGold, BfoOntologySpec, NeurowlBfoReport, NeurowlBfoSuite, ProvenanceCitation,
-    SemanticAnswer, VisibleAbductionEvent, VisibleBfoBitemporalEvent, NEUROWL_BFO_INPUTS_SCHEMA,
+    AbductionAccounting, AbductionGold, ArmQueryOutcome, BfoBitemporalAssertion, BfoBitemporalGold,
+    BfoOntologySpec, NeurowlBfoReport, NeurowlBfoSuite, ProvenanceCitation, SemanticAnswer,
+    VisibleAbductionEvent, VisibleBfoBitemporalEvent, NEUROWL_BFO_INPUTS_SCHEMA,
 };
-use memory_lab::Count;
 
-use crate::json_codec::quoted;
-
-fn valid_bound_label(b: ValidBound) -> String {
-    match b {
-        ValidBound::At(ts) => ts.to_rfc3339_utc(),
-        ValidBound::Unbounded => "unbounded".into(),
-        ValidBound::Unknown => "unknown".into(),
-    }
-}
-
-fn opt_f64_json(opt: Option<f64>, decimals: usize) -> String {
-    match opt {
-        Some(v) if v.is_finite() => {
-            let clean = if v == 0.0 { 0.0 } else { v };
-            format!("{clean:.decimals$}")
-        }
-        _ => "null".into(),
-    }
-}
-
-fn count_json(c: &Count) -> String {
-    format!(
-        "{{\"hits\":{},\"total\":{},\"rate\":{}}}",
-        c.hits,
-        c.total,
-        opt_f64_json(safe_ratio(c.hits, c.total), 6)
-    )
-}
-
-fn fraction(c: &Count) -> String {
-    if c.total == 0 {
-        "n/a (0 eligible)".into()
-    } else {
-        format!("{}/{}", c.hits, c.total)
-    }
-}
-
-fn str_array(items: &[String]) -> String {
-    let encoded: Vec<_> = items.iter().map(|s| quoted(s)).collect();
-    format!("[{}]", encoded.join(","))
-}
+use crate::json_codec::{count_with_rate_json as count_json, fraction, quoted, str_array};
 
 fn provenance_json(p: &ProvenanceCitation) -> String {
     match p {
@@ -415,8 +374,8 @@ pub fn neurowl_bfo_inputs_json(suite: &NeurowlBfoSuite) -> String {
                             quoted(predicate),
                             quoted(object),
                             quoted(kind.as_str()),
-                            quoted(&valid_bound_label(valid_interval.valid_from)),
-                            quoted(&valid_bound_label(valid_interval.valid_to)),
+                            quoted(&ValidBound::label(valid_interval.valid_from)),
+                            quoted(&ValidBound::label(valid_interval.valid_to)),
                             str_array(depends_on_assertions),
                             str_array(depends_on_bridges),
                             str_array(supersedes),
@@ -435,7 +394,7 @@ pub fn neurowl_bfo_inputs_json(suite: &NeurowlBfoSuite) -> String {
                         quoted(id),
                         quoted(source_id),
                         quoted(target_assertion_id),
-                        quoted(&valid_bound_label(*new_valid_to)),
+                        quoted(&ValidBound::label(*new_valid_to)),
                         quoted(reason),
                         token_count
                     ),

@@ -213,14 +213,14 @@ impl ProofCompactionArm for FullHistoryProofArm {
                 detail: "raw_history_exceeds_context_budget".into(),
             };
         }
-        ProofCompactOutcome::Projected(build_view_from_events(
+        ProofCompactOutcome::Projected(Box::new(build_view_from_events(
             &self.history,
             active_branch,
             false,
             false,
             None,
             "raw_history_unfiltered".into(),
-        ))
+        )))
     }
     fn overhead(&self) -> ProofArmOverhead {
         self.overhead.clone()
@@ -265,14 +265,14 @@ impl ProofCompactionArm for TailTruncationProofArm {
         kept.reverse();
         self.overhead.peak_context_bytes = self.overhead.peak_context_bytes.max(used);
         self.overhead.total_logical_ops += self.history.len() as u64;
-        ProofCompactOutcome::Projected(build_view_from_events(
+        ProofCompactOutcome::Projected(Box::new(build_view_from_events(
             &kept,
             active_branch,
             false,
             false,
             None,
             "early_events_dropped_by_tail_truncation".into(),
-        ))
+        )))
     }
     fn overhead(&self) -> ProofArmOverhead {
         self.overhead.clone()
@@ -335,7 +335,7 @@ impl ProofCompactionArm for PairwiseProseSummaryArm {
         }
         view.context_bytes = view.context_bytes.min(cap);
         self.overhead.peak_context_bytes = self.overhead.peak_context_bytes.max(view.context_bytes);
-        ProofCompactOutcome::Projected(view)
+        ProofCompactOutcome::Projected(Box::new(view))
     }
     fn overhead(&self) -> ProofArmOverhead {
         self.overhead.clone()
@@ -512,7 +512,7 @@ impl ProofCompactionArm for DeterministicToolEvidenceCompactor {
             None,
             "structured_exact_current_rev_and_valid_lemmas".into(),
         );
-        ProofCompactOutcome::Projected(view)
+        ProofCompactOutcome::Projected(Box::new(view))
     }
     fn overhead(&self) -> ProofArmOverhead {
         self.overhead.clone()
@@ -590,7 +590,7 @@ impl ProofCompactionArm for TypedProgrammableContextArm {
             Some(self.policy.canonical_digest_sha256()),
             residual,
         );
-        ProofCompactOutcome::Projected(view)
+        ProofCompactOutcome::Projected(Box::new(view))
     }
     fn overhead(&self) -> ProofArmOverhead {
         self.overhead.clone()

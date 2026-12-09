@@ -267,7 +267,7 @@ impl ProofContextView {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ProofCompactOutcome {
-    Projected(ProofContextView),
+    Projected(Box<ProofContextView>),
     BudgetOverflow {
         mandatory_bytes: usize,
         limit_bytes: usize,

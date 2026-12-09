@@ -184,6 +184,16 @@ pub enum ValidBound {
     Unknown,
 }
 
+impl ValidBound {
+    pub fn label(self) -> String {
+        match self {
+            Self::At(ts) => ts.to_rfc3339_utc(),
+            Self::Unbounded => "unbounded".into(),
+            Self::Unknown => "unknown".into(),
+        }
+    }
+}
+
 /// Half-open valid-time interval `[valid_from, valid_to)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ValidInterval {

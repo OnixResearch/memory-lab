@@ -6,143 +6,15 @@ use std::fmt::Write as FmtWrite;
 
 use memory_lab::bitemporal::ValidBound;
 use memory_lab::ontology_shacl::{
-    safe_ratio, ArmQueryOutcome, BitemporalGold, BitemporalTripleAssertion, CorrectionGold,
-    OntologyShaclReport, OntologyShaclSuite, OntologyValidationMetrics, ProvenanceCitation,
-    SemanticAnswer, VisibleBitemporalEvent, VisibleCorrectionEvent, ONTOLOGY_SHACL_INPUTS_SCHEMA,
+    BitemporalGold, BitemporalTripleAssertion, OntologyShaclReport, OntologyShaclSuite,
+    OntologyValidationMetrics, VisibleBitemporalEvent, VisibleCorrectionEvent,
+    ONTOLOGY_SHACL_INPUTS_SCHEMA,
 };
-use memory_lab::Count;
 
-use crate::json_codec::quoted;
-
-fn valid_bound_label(b: ValidBound) -> String {
-    match b {
-        ValidBound::At(ts) => ts.to_rfc3339_utc(),
-        ValidBound::Unbounded => "unbounded".into(),
-        ValidBound::Unknown => "unknown".into(),
-    }
-}
-
-fn opt_f64_json(opt: Option<f64>, decimals: usize) -> String {
-    match opt {
-        Some(v) if v.is_finite() => {
-            let clean = if v == 0.0 { 0.0 } else { v };
-            format!("{clean:.decimals$}")
-        }
-        _ => "null".into(),
-    }
-}
-
-fn count_json(c: &Count) -> String {
-    format!(
-        "{{\"hits\":{},\"total\":{},\"rate\":{}}}",
-        c.hits,
-        c.total,
-        opt_f64_json(safe_ratio(c.hits, c.total), 6)
-    )
-}
-
-fn fraction(c: &Count) -> String {
-    if c.total == 0 {
-        "n/a (0 eligible)".into()
-    } else {
-        format!("{}/{}", c.hits, c.total)
-    }
-}
-
-fn str_array(items: &[String]) -> String {
-    let encoded: Vec<_> = items.iter().map(|s| quoted(s)).collect();
-    format!("[{}]", encoded.join(","))
-}
-
-fn provenance_json(p: &ProvenanceCitation) -> String {
-    match p {
-        ProvenanceCitation::Supported {
-            assertion_ids,
-            source_ids,
-        } => format!(
-            "{{\"status\":\"supported\",\"assertion_ids\":{},\"source_ids\":{}}}",
-            str_array(assertion_ids),
-            str_array(source_ids)
-        ),
-        ProvenanceCitation::Unsupported { reason } => format!(
-            "{{\"status\":\"unsupported\",\"reason\":{}}}",
-            quoted(reason)
-        ),
-    }
-}
-
-fn outcome_json(o: &ArmQueryOutcome) -> String {
-    match o {
-        ArmQueryOutcome::Answered(ans) => {
-            let body = match ans {
-                SemanticAnswer::Unknown => "{\"status\":\"unknown\"}".into(),
-                SemanticAnswer::Value { value, provenance } => format!(
-                    "{{\"status\":\"value\",\"value\":{},\"provenance\":{}}}",
-                    quoted(value),
-                    provenance_json(provenance)
-                ),
-                SemanticAnswer::RetractedAbstain {
-                    erratum_status,
-                    provenance,
-                } => format!(
-                    "{{\"status\":\"retracted_abstain\",\"erratum_status\":{},\"provenance\":{}}}",
-                    quoted(erratum_status),
-                    provenance_json(provenance)
-                ),
-                SemanticAnswer::Conflict { values, provenance } => format!(
-                    "{{\"status\":\"conflict\",\"values\":{},\"provenance\":{}}}",
-                    str_array(values),
-                    provenance_json(provenance)
-                ),
-            };
-            format!("{{\"outcome\":\"answered\",\"answer\":{body}}}")
-        }
-        ArmQueryOutcome::UnsupportedHistory { detail } => format!(
-            "{{\"outcome\":\"unsupported_history\",\"detail\":{}}}",
-            quoted(detail)
-        ),
-        ArmQueryOutcome::UnavailableExternalRuntime { detail } => format!(
-            "{{\"outcome\":\"unavailable_external_runtime\",\"detail\":{}}}",
-            quoted(detail)
-        ),
-    }
-}
-
-fn correction_gold_json(g: &CorrectionGold) -> String {
-    match g {
-        CorrectionGold::Unknown => "{\"status\":\"unknown\"}".into(),
-        CorrectionGold::Value {
-            value,
-            assertion_ids,
-            source_ids,
-        } => format!(
-            "{{\"status\":\"value\",\"value\":{},\"assertion_ids\":{},\"source_ids\":{}}}",
-            quoted(value),
-            str_array(assertion_ids),
-            str_array(source_ids)
-        ),
-        CorrectionGold::RetractedAbstain {
-            erratum_status,
-            retracted_ids,
-            source_ids,
-        } => format!(
-            "{{\"status\":\"retracted_abstain\",\"erratum_status\":{},\"retracted_ids\":{},\"source_ids\":{}}}",
-            quoted(erratum_status),
-            str_array(retracted_ids),
-            str_array(source_ids)
-        ),
-        CorrectionGold::Conflict {
-            values,
-            assertion_ids,
-            source_ids,
-        } => format!(
-            "{{\"status\":\"conflict\",\"values\":{},\"assertion_ids\":{},\"source_ids\":{}}}",
-            str_array(values),
-            str_array(assertion_ids),
-            str_array(source_ids)
-        ),
-    }
-}
+use crate::json_codec::{
+    correction_gold_json, count_with_rate_json as count_json, fraction, outcome_json, quoted,
+    str_array,
+};
 
 fn bitemporal_gold_json(g: &BitemporalGold) -> String {
     match g {
@@ -347,8 +219,8 @@ pub fn ontology_shacl_inputs_json(suite: &OntologyShaclSuite) -> String {
                         quoted(proposed_object),
                         quoted(proposed_object_type),
                         quoted(kind.as_str()),
-                        quoted(&valid_bound_label(valid_interval.valid_from)),
-                        quoted(&valid_bound_label(valid_interval.valid_to)),
+                        quoted(&ValidBound::label(valid_interval.valid_from)),
+                        quoted(&ValidBound::label(valid_interval.valid_to)),
                         str_array(depends_on),
                         str_array(supersedes),
                         repair_option.is_some(),
@@ -367,7 +239,7 @@ pub fn ontology_shacl_inputs_json(suite: &OntologyShaclSuite) -> String {
                         quoted(id),
                         quoted(source_id),
                         quoted(target_assertion_id),
-                        quoted(&valid_bound_label(*new_valid_to)),
+                        quoted(&ValidBound::label(*new_valid_to)),
                         quoted(reason),
                         token_count
                     ),

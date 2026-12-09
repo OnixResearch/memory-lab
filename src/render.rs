@@ -11,25 +11,12 @@ use memory_lab::erratum::{
     ErratumAnswer, ErratumEvent, ErratumMetrics, ErratumReport, ErratumSuite,
 };
 use memory_lab::transcript::{AdapterDescriptor, TranscriptOutcome, TranscriptReport};
-use memory_lab::Count;
 
-use crate::json_codec::quoted;
+use crate::json_codec::{count_json, fraction, quoted};
 
 fn quoted_list(items: &[String]) -> String {
     let inner: Vec<_> = items.iter().map(|item| quoted(item)).collect();
     format!("[{}]", inner.join(","))
-}
-
-fn count_json(count: &Count) -> String {
-    format!("{{\"hits\":{},\"total\":{}}}", count.hits, count.total)
-}
-
-fn fraction(count: &Count) -> String {
-    if count.total == 0 {
-        "n/a (0 eligible)".into()
-    } else {
-        format!("{}/{}", count.hits, count.total)
-    }
 }
 
 pub fn erratum_answer_json(answer: &ErratumAnswer) -> String {

@@ -9,11 +9,7 @@ use memory_lab::rwkv_retrievability::{
 };
 use memory_lab::{Answer, Count};
 
-use crate::json_codec::quoted;
-
-fn count_json(count: &Count) -> String {
-    format!("{{\"hits\":{},\"total\":{}}}", count.hits, count.total)
-}
+use crate::json_codec::{count_json, opt_f64_json, quoted, str_array};
 
 fn fraction(count: &Count) -> String {
     if count.total == 0 {
@@ -23,11 +19,6 @@ fn fraction(count: &Count) -> String {
     }
 }
 
-fn str_array(items: &[String]) -> String {
-    let encoded: Vec<_> = items.iter().map(|s| quoted(s)).collect();
-    format!("[{}]", encoded.join(","))
-}
-
 fn answer_json(ans: &Answer) -> String {
     match ans {
         Answer::Unknown => "{\"status\":\"unknown\",\"values\":[]}".into(),
@@ -35,16 +26,6 @@ fn answer_json(ans: &Answer) -> String {
         Answer::Conflict(vals) => {
             format!("{{\"status\":\"conflict\",\"values\":{}}}", str_array(vals))
         }
-    }
-}
-
-fn opt_f64_json(opt: Option<f64>, decimals: usize) -> String {
-    match opt {
-        Some(v) if v.is_finite() => {
-            let clean = if v == 0.0 { 0.0 } else { v };
-            format!("{clean:.decimals$}")
-        }
-        _ => "null".into(),
     }
 }
 

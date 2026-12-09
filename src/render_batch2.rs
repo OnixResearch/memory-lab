@@ -8,26 +8,8 @@ use memory_lab::label_filtered_ann::{LabelFilteredAnnReport, LabelFilteredAnnSui
 use memory_lab::mneme_memory_ir::{MnemeMemoryIrReport, MnemeMemoryIrSuite, SharedQueryTarget};
 use memory_lab::proof_evidence::{ProofEvidenceReport, ProofEvidenceSuite};
 use memory_lab::semantic_id::{SemanticIdReport, SemanticIdSuite};
-use memory_lab::Count;
 
-use crate::json_codec::quoted;
-
-fn count_json(count: &Count) -> String {
-    format!("{{\"hits\":{},\"total\":{}}}", count.hits, count.total)
-}
-
-fn fraction(count: &Count) -> String {
-    if count.total == 0 {
-        "n/a (0 eligible)".into()
-    } else {
-        format!("{}/{}", count.hits, count.total)
-    }
-}
-
-fn str_array(items: &[String]) -> String {
-    let encoded: Vec<_> = items.iter().map(|s| quoted(s)).collect();
-    format!("[{}]", encoded.join(","))
-}
+use crate::json_codec::{count_json, fraction, quoted, str_array};
 
 fn opt_str_json(opt: &Option<String>) -> String {
     match opt {

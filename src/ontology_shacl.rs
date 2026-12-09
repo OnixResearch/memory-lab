@@ -189,46 +189,9 @@ pub struct ViolationSignature {
 // Provenance and semantic answer vocabulary
 // ---------------------------------------------------------------------------
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ProvenanceCitation {
-    Supported {
-        assertion_ids: Vec<String>,
-        source_ids: Vec<String>,
-    },
-    Unsupported {
-        reason: String,
-    },
-}
-
-impl ProvenanceCitation {
-    pub fn is_supported(&self) -> bool {
-        matches!(self, Self::Supported { .. })
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum SemanticAnswer {
-    Unknown,
-    Value {
-        value: String,
-        provenance: ProvenanceCitation,
-    },
-    RetractedAbstain {
-        erratum_status: String,
-        provenance: ProvenanceCitation,
-    },
-    Conflict {
-        values: Vec<String>,
-        provenance: ProvenanceCitation,
-    },
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ArmQueryOutcome {
-    Answered(SemanticAnswer),
-    UnsupportedHistory { detail: String },
-    UnavailableExternalRuntime { detail: String },
-}
+pub use crate::memt_latent_state::{
+    ArmQueryOutcome, CorrectionGold, ProvenanceCitation, SemanticAnswer,
+};
 
 // ---------------------------------------------------------------------------
 // Visible suite events & queries (strictly gold-label blind)
@@ -539,11 +502,7 @@ pub struct BitemporalSuite {
 }
 
 fn valid_bound_label(b: ValidBound) -> String {
-    match b {
-        ValidBound::At(ts) => ts.to_rfc3339_utc(),
-        ValidBound::Unbounded => "unbounded".into(),
-        ValidBound::Unknown => "unknown".into(),
-    }
+    b.label()
 }
 
 fn validate_valid_interval(interval: &ValidInterval) -> Result<(), String> {
@@ -727,26 +686,6 @@ pub trait OntologyShaclArm {
 // ---------------------------------------------------------------------------
 // Independent stateless replay oracles (zero shared code with candidate arms)
 // ---------------------------------------------------------------------------
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum CorrectionGold {
-    Unknown,
-    Value {
-        value: String,
-        assertion_ids: Vec<String>,
-        source_ids: Vec<String>,
-    },
-    RetractedAbstain {
-        erratum_status: String,
-        retracted_ids: Vec<String>,
-        source_ids: Vec<String>,
-    },
-    Conflict {
-        values: Vec<String>,
-        assertion_ids: Vec<String>,
-        source_ids: Vec<String>,
-    },
-}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BitemporalGold {
@@ -1965,75 +1904,7 @@ fn semantic_matches_correction(expected: &CorrectionGold, observed: &ArmQueryOut
     }
 }
 
-fn provenance_status_correction(
-    expected: &CorrectionGold,
-    observed: &ArmQueryOutcome,
-) -> (bool, bool) {
-    let ArmQueryOutcome::Answered(ans) = observed else {
-        return (false, false);
-    };
-    match ans {
-        SemanticAnswer::Unknown => match expected {
-            CorrectionGold::Unknown => (true, false),
-            CorrectionGold::RetractedAbstain { .. } => (false, true),
-            _ => (false, false),
-        },
-        SemanticAnswer::Value { provenance, .. } => match provenance {
-            ProvenanceCitation::Unsupported { .. } => (false, true),
-            ProvenanceCitation::Supported {
-                assertion_ids,
-                source_ids,
-            } => {
-                let exact = matches!(
-                    expected,
-                    CorrectionGold::Value {
-                        assertion_ids: ea,
-                        source_ids: es,
-                        ..
-                    } if ea == assertion_ids && es == source_ids
-                );
-                (exact, false)
-            }
-        },
-        SemanticAnswer::RetractedAbstain {
-            erratum_status,
-            provenance,
-        } => match provenance {
-            ProvenanceCitation::Unsupported { .. } => (false, true),
-            ProvenanceCitation::Supported {
-                assertion_ids,
-                source_ids,
-            } => {
-                let exact = matches!(
-                    expected,
-                    CorrectionGold::RetractedAbstain {
-                        erratum_status: ee,
-                        retracted_ids: er,
-                        source_ids: es,
-                    } if ee == erratum_status && er == assertion_ids && es == source_ids
-                );
-                (exact, false)
-            }
-        },
-        SemanticAnswer::Conflict { provenance, .. } => match provenance {
-            ProvenanceCitation::Unsupported { .. } => (false, true),
-            ProvenanceCitation::Supported {
-                assertion_ids,
-                source_ids,
-            } => {
-                let exact = matches!(
-                    expected,
-                    CorrectionGold::Conflict {
-                        assertion_ids: ea,
-                        source_ids: es,
-                        ..
-                    } if ea == assertion_ids && es == source_ids
-                );
-                (exact, false)
-            }
-        },
-    }
-}
+use crate::memt_latent_state::provenance_status_correction;
 
 fn is_correction_leak(expected: &CorrectionGold, observed: &ArmQueryOutcome) -> bool {
     match expected {

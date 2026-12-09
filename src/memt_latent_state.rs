@@ -438,11 +438,7 @@ pub struct BitemporalSuite {
 }
 
 fn valid_bound_label(b: ValidBound) -> String {
-    match b {
-        ValidBound::At(ts) => ts.to_rfc3339_utc(),
-        ValidBound::Unbounded => "unbounded".into(),
-        ValidBound::Unknown => "unknown".into(),
-    }
+    b.label()
 }
 
 fn validate_valid_interval(interval: &ValidInterval) -> Result<(), String> {
@@ -1260,7 +1256,7 @@ fn semantic_matches_correction(expected: &CorrectionGold, observed: &ArmQueryOut
     }
 }
 
-fn provenance_status_correction(
+pub(crate) fn provenance_status_correction(
     expected: &CorrectionGold,
     observed: &ArmQueryOutcome,
 ) -> (bool, bool) {

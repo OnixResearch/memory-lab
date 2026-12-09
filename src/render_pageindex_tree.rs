@@ -5,45 +5,13 @@
 use std::fmt::Write as FmtWrite;
 
 use memory_lab::pageindex_tree::{
-    safe_ratio, ArmReport, CostMetrics, ExpectedAnswer, PageIndexReport, PageIndexSuite,
-    QueryObservation, ReaderAnswer, ReaderOutcome, SuiteMetrics, VisibleTreeEvent,
-    PAGEINDEX_INPUTS_SCHEMA,
+    ArmReport, CostMetrics, ExpectedAnswer, PageIndexReport, PageIndexSuite, QueryObservation,
+    ReaderAnswer, ReaderOutcome, SuiteMetrics, VisibleTreeEvent, PAGEINDEX_INPUTS_SCHEMA,
 };
-use memory_lab::Count;
 
-use crate::json_codec::quoted;
-
-fn count_json(c: &Count) -> String {
-    format!(
-        "{{\"hits\":{},\"total\":{},\"rate\":{}}}",
-        c.hits,
-        c.total,
-        opt_f64_json(safe_ratio(c.hits, c.total), 6)
-    )
-}
-
-fn fraction(c: &Count) -> String {
-    if c.total == 0 {
-        "n/a (0 eligible)".into()
-    } else {
-        format!("{}/{}", c.hits, c.total)
-    }
-}
-
-fn str_array(items: &[String]) -> String {
-    let encoded: Vec<_> = items.iter().map(|s| quoted(s)).collect();
-    format!("[{}]", encoded.join(","))
-}
-
-fn opt_f64_json(opt: Option<f64>, decimals: usize) -> String {
-    match opt {
-        Some(v) if v.is_finite() => {
-            let clean = if v == 0.0 { 0.0 } else { v };
-            format!("{clean:.decimals$}")
-        }
-        _ => "null".into(),
-    }
-}
+use crate::json_codec::{
+    count_with_rate_json as count_json, fraction, opt_f64_json, quoted, str_array,
+};
 
 fn expected_json(e: &ExpectedAnswer) -> String {
     match e {
