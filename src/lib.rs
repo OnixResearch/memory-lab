@@ -80,6 +80,7 @@ pub mod shelley_compaction_adapters;
 pub mod shelley_compaction_fixture;
 pub mod sleep_replay_syntax;
 pub mod transcript;
+pub mod vault_derivation_parity;
 
 /// An assertion has an immutable identity. Corrections retract an old identity
 /// and assert a new one; assertion identities cannot be reused.
