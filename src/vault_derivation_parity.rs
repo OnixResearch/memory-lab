@@ -486,10 +486,7 @@ impl DrvMnemeErratumVault {
         let mut by_part: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for (id, node) in &self.nodes {
             let pid = partition_of_key(&node.key);
-            let retracted_tag = self
-                .direct_retractions
-                .get(id)
-                .map_or("", String::as_str);
+            let retracted_tag = self.direct_retractions.get(id).map_or("", String::as_str);
             let superseded_tag = if self.superseded_ids.contains(id) {
                 "1"
             } else {
@@ -988,14 +985,15 @@ pub struct BitemporalLeakageFinding {
 pub fn verify_erratum_oracle_parity(
     suite: &ErratumSuite,
 ) -> Result<ErratumParityReport, ParityMismatch> {
-    let report = evaluate_erratum(suite, vec![Box::<DrvMnemeErratumVault>::default()]).map_err(
-        |e| ParityMismatch {
-            suite_id: suite.id.clone(),
-            checkpoint_id: "validation".into(),
-            query_id: "-".into(),
-            detail: e,
-        },
-    )?;
+    let report =
+        evaluate_erratum(suite, vec![Box::<DrvMnemeErratumVault>::default()]).map_err(|e| {
+            ParityMismatch {
+                suite_id: suite.id.clone(),
+                checkpoint_id: "validation".into(),
+                query_id: "-".into(),
+                detail: e,
+            }
+        })?;
 
     let arm = &report.arms[0];
     for obs in &arm.observations {
@@ -1028,7 +1026,9 @@ pub fn verify_erratum_oracle_parity(
                     suite_id: suite.id.clone(),
                     checkpoint_id: cp.id.clone(),
                     query_id: key.clone(),
-                    detail: format!("direct oracle check failed: expected {oracle_ans:?}, got {vault_ans:?}"),
+                    detail: format!(
+                        "direct oracle check failed: expected {oracle_ans:?}, got {vault_ans:?}"
+                    ),
                 });
             }
             // Verify zero stale belief leakage in the materialized belief partition.
@@ -1140,13 +1140,12 @@ pub fn detect_erratum_stale_leakage(
             let expected = erratum_oracle::answer(&history, key);
             let observed = adapter.query(key);
             if observed != expected {
-                let leaked_retracted_as_active = matches!(
-                    expected,
-                    ErratumAnswer::RetractedAbstain { .. }
-                ) && matches!(
-                    observed,
-                    ErratumAnswer::Active { .. } | ErratumAnswer::Conflict { .. }
-                );
+                let leaked_retracted_as_active =
+                    matches!(expected, ErratumAnswer::RetractedAbstain { .. })
+                        && matches!(
+                            observed,
+                            ErratumAnswer::Active { .. } | ErratumAnswer::Conflict { .. }
+                        );
                 findings.push(StaleLeakageFinding {
                     checkpoint_id: cp.id.clone(),
                     query_key: key.clone(),
@@ -1252,7 +1251,10 @@ mod tests {
         // Negative detector confirms 0 stale belief leakage findings on drv-mneme.
         let mut clean_vault = DrvMnemeErratumVault::new();
         let findings = detect_erratum_stale_leakage(&suite, &mut clean_vault);
-        assert!(findings.is_empty(), "expected 0 leakage findings, got {findings:?}");
+        assert!(
+            findings.is_empty(),
+            "expected 0 leakage findings, got {findings:?}"
+        );
     }
 
     #[test]
@@ -1308,7 +1310,10 @@ mod tests {
         // Negative detector confirms 0 findings on drv-mneme.
         let mut clean_vault = DrvMnemeBitemporalVault::new();
         let findings = detect_bitemporal_leakage(&suite, &mut clean_vault);
-        assert!(findings.is_empty(), "expected 0 leakage findings, got {findings:?}");
+        assert!(
+            findings.is_empty(),
+            "expected 0 leakage findings, got {findings:?}"
+        );
     }
 
     #[test]
@@ -1430,8 +1435,7 @@ FACT claim(\"run-r13\", \"rsi-lab\", \"val_parity\", \"ADVANCE\")\r\n"
         );
         assert!(
             direct_findings.iter().any(|f| {
-                f.leaked_retracted_as_active
-                    && f.query_key == "verdict.old_line_closure_summary"
+                f.leaked_retracted_as_active && f.query_key == "verdict.old_line_closure_summary"
             }),
             "detector must specifically flag 2-hop leaked verdict.old_line_closure_summary"
         );

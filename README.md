@@ -185,3 +185,7 @@ seed, and upstream native test results are not reused as lab measurements.
   semantics, comparison conditions, or adapter contracts.
 
 Read [AGENTS.md](AGENTS.md) before changing the experiment.
+
+## License
+
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
