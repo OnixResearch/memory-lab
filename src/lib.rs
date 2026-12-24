@@ -52,6 +52,7 @@ pub mod mneme_memory_ir_fixture;
 pub mod neurowl_bfo;
 pub mod neurowl_bfo_adapters;
 pub mod neurowl_bfo_fixture;
+pub mod noble_kv_memory;
 pub mod ontology_shacl;
 pub mod ontology_shacl_adapters;
 pub mod ontology_shacl_fixture;
