@@ -482,6 +482,206 @@ fn ratio_bps_u64(num: u64, den: u64) -> u32 {
     }
 }
 
+/// Wave 31: Pure reference model for True Token-Boundary Prefix-Slice Radix KV Cache
+/// across GQA Q4-KV, MLA-absorbed latent KV, and EAGLE-3 FP32 KV (`TOKS` sealed trailer).
+pub const RADIX_MIN_PREFIX_TOKENS: usize = 32;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KvSliceLayout {
+    /// GQA Q4-KV: `(k_blks_per_tok, v_blks_per_tok)`, 24 bytes/block (`16B` nibbles + `8B` scale/min).
+    GqaQ4 {
+        k_blks_per_tok: usize,
+        v_blks_per_tok: usize,
+    },
+    /// DeepSeek MLA absorbed shared latent KV: `576 * 4 = 2,304` bytes/token.
+    MlaLatent576,
+    /// EAGLE-3 1-layer FP32 KV (`kv_dim * 4` bytes/token); mid-block slice restores `lcp - 1`
+    /// and triggers 1 single `B=1` target pass to regenerate exact boundary `aux_cap[0]`.
+    Eagle3Fp32 { kv_dim: usize },
+}
+
+impl KvSliceLayout {
+    pub fn bytes_for_tokens(self, tokens: usize) -> usize {
+        match self {
+            Self::GqaQ4 {
+                k_blks_per_tok,
+                v_blks_per_tok,
+            } => tokens.saturating_mul((k_blks_per_tok + v_blks_per_tok) * 24),
+            Self::MlaLatent576 => tokens.saturating_mul(576 * 4),
+            Self::Eagle3Fp32 { kv_dim } => tokens.saturating_mul(kv_dim * 4 * 2),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SealedRadixEntry {
+    pub tokens: Vec<u32>,
+    pub has_eagle3_aux: bool,
+    pub trailer_sha256: String,
+}
+
+impl SealedRadixEntry {
+    pub fn seal(tokens: Vec<u32>, has_eagle3_aux: bool) -> Self {
+        let trailer_sha256 = Self::compute_digest(&tokens, has_eagle3_aux);
+        Self {
+            tokens,
+            has_eagle3_aux,
+            trailer_sha256,
+        }
+    }
+
+    pub fn compute_digest(tokens: &[u32], has_eagle3_aux: bool) -> String {
+        let mut raw = Vec::with_capacity(8 + tokens.len() * 4);
+        raw.extend_from_slice(b"TOKS");
+        raw.push(u8::from(has_eagle3_aux));
+        raw.extend_from_slice(&(tokens.len() as u32).to_le_bytes());
+        for &t in tokens {
+            raw.extend_from_slice(&t.to_le_bytes());
+        }
+        sha256_hex(&raw)
+    }
+
+    pub fn verify_sealed(&self) -> bool {
+        Self::compute_digest(&self.tokens, self.has_eagle3_aux) == self.trailer_sha256
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RadixSliceHit {
+    pub lcp_tokens: usize,
+    pub restored_kv_tokens: usize,
+    pub requires_eagle3_boundary_refresh: bool,
+    pub restored_bytes: usize,
+}
+
+/// Fail-closed longest-common-prefix matcher at ANY token boundary (`>= 32`, strictly `< prompt.len()`).
+/// Tampered entries (`!verify_sealed()`) are rejected fail-closed.
+pub fn match_token_boundary_radix_prefix(
+    entries: &[SealedRadixEntry],
+    prompt_tokens: &[u32],
+    layout: KvSliceLayout,
+) -> Option<RadixSliceHit> {
+    let max_len = prompt_tokens.len().saturating_sub(1);
+    if max_len < RADIX_MIN_PREFIX_TOKENS {
+        return None;
+    }
+    let mut best: Option<(&SealedRadixEntry, usize)> = None;
+    for entry in entries {
+        if !entry.verify_sealed() {
+            continue;
+        }
+        let lcp = entry
+            .tokens
+            .iter()
+            .zip(prompt_tokens.iter())
+            .take_while(|(a, b)| a == b)
+            .count()
+            .min(max_len);
+        if lcp >= RADIX_MIN_PREFIX_TOKENS {
+            let better = match best {
+                None => true,
+                Some((prev, prev_lcp)) => {
+                    lcp > prev_lcp || (lcp == prev_lcp && entry.has_eagle3_aux && !prev.has_eagle3_aux)
+                }
+            };
+            if better {
+                best = Some((entry, lcp));
+            }
+        }
+    }
+    let (entry, lcp) = best?;
+    let exact_boundary = lcp == entry.tokens.len() && entry.has_eagle3_aux;
+    let (restored_kv_tokens, requires_eagle3_boundary_refresh) = match layout {
+        KvSliceLayout::Eagle3Fp32 { .. } if !exact_boundary => (lcp.saturating_sub(1), true),
+        _ => (lcp, false),
+    };
+    Some(RadixSliceHit {
+        lcp_tokens: lcp,
+        restored_kv_tokens,
+        requires_eagle3_boundary_refresh,
+        restored_bytes: layout.bytes_for_tokens(restored_kv_tokens),
+    })
+}
+
+/// Wave 31: Pure reference model for Recurrent Prefix Checkpointing (Nemotron-120B Mamba-2 + 8L Q4-KV
+/// and RWKV7-13.3B WKV7 + x_prev) with `256/512/768/1024+` stride + `n - 1` end-of-prompt snapshot.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecurrentCheckpointCacheModel {
+    max_entries: usize,
+    entries: Vec<Vec<u32>>,
+}
+
+impl RecurrentCheckpointCacheModel {
+    pub fn new(max_entries: usize) -> Self {
+        Self {
+            max_entries: max_entries.max(1),
+            entries: Vec::new(),
+        }
+    }
+
+    /// Checkpoint positions emitted during chunked prefill of a prompt of length `prompt_len`.
+    pub fn planned_checkpoint_lengths(prompt_len: usize) -> Vec<usize> {
+        let last = prompt_len.saturating_sub(1);
+        let mut out = Vec::new();
+        for &c in &[256usize, 512, 768] {
+            if c < last {
+                out.push(c);
+            }
+        }
+        let mut c = 1024usize;
+        while c < last {
+            out.push(c);
+            c += 512;
+        }
+        if last >= RADIX_MIN_PREFIX_TOKENS {
+            out.push(last);
+        }
+        out
+    }
+
+    pub fn record_prompt_checkpoints(&mut self, prompt_tokens: &[u32]) {
+        for len in Self::planned_checkpoint_lengths(prompt_tokens.len()) {
+            let prefix = prompt_tokens[..len].to_vec();
+            if let Some(pos) = self.entries.iter().position(|e| e == &prefix) {
+                self.entries.remove(pos);
+            } else if self.entries.len() >= self.max_entries {
+                self.entries.remove(0);
+            }
+            self.entries.push(prefix);
+        }
+    }
+
+    pub fn find_longest_strict_prefix(&mut self, prompt_tokens: &[u32]) -> Option<usize> {
+        let max_len = prompt_tokens.len().saturating_sub(1);
+        if max_len < RADIX_MIN_PREFIX_TOKENS {
+            return None;
+        }
+        let mut best: Option<(usize, usize)> = None;
+        for (idx, cp) in self.entries.iter().enumerate() {
+            let clen = cp.len();
+            if clen >= RADIX_MIN_PREFIX_TOKENS
+                && clen <= max_len
+                && prompt_tokens.starts_with(cp)
+                && best.is_none_or(|(_, bl)| clen > bl)
+            {
+                best = Some((idx, clen));
+            }
+        }
+        let (idx, clen) = best?;
+        let cp = self.entries.remove(idx);
+        self.entries.push(cp);
+        Some(clen)
+    }
+
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -521,5 +721,66 @@ mod tests {
         };
         assert!(compute_kv_compression(empty, 1024, 0, 1024).is_err());
         assert!(compute_kv_compression(H2oBankGeometry::wave20_default(), 0, 0, 0).is_err());
+    }
+
+    #[test]
+    fn wave31_token_boundary_radix_slice_handles_midblock_and_rejects_tamper() {
+        let mut prompt_a: Vec<u32> = (1000..1517).collect(); // 517-tok shared system prompt (non-multiple of 32!)
+        prompt_a.extend(2000..2083); // +83 tok Question A = 600t
+        let mut prompt_b: Vec<u32> = (1000..1517).collect();
+        prompt_b.extend(3000..3050); // +50 tok Question B = 567t
+
+        let valid = SealedRadixEntry::seal(prompt_a.clone(), true);
+        let hit_mla = match_token_boundary_radix_prefix(
+            std::slice::from_ref(&valid),
+            &prompt_b,
+            KvSliceLayout::MlaLatent576,
+        )
+        .expect("mid-block MLA prefix hit");
+        assert_eq!(hit_mla.lcp_tokens, 517);
+        assert_eq!(hit_mla.restored_kv_tokens, 517);
+        assert!(!hit_mla.requires_eagle3_boundary_refresh);
+        assert_eq!(hit_mla.restored_bytes, 517 * 576 * 4);
+
+        let hit_e3 = match_token_boundary_radix_prefix(
+            std::slice::from_ref(&valid),
+            &prompt_b,
+            KvSliceLayout::Eagle3Fp32 { kv_dim: 512 },
+        )
+        .expect("mid-block EAGLE-3 prefix hit");
+        assert_eq!(hit_e3.lcp_tokens, 517);
+        assert_eq!(hit_e3.restored_kv_tokens, 516);
+        assert!(hit_e3.requires_eagle3_boundary_refresh);
+
+        // Negative control: 1-token tamper in sealed TOKS trailer MUST fail closed!
+        let mut tampered = valid;
+        tampered.tokens[10] ^= 1;
+        assert!(!tampered.verify_sealed());
+        assert!(
+            match_token_boundary_radix_prefix(&[tampered], &prompt_b, KvSliceLayout::MlaLatent576)
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn wave31_recurrent_checkpoint_cache_hits_shared_sys_and_exact_replay() {
+        let mut cache = RecurrentCheckpointCacheModel::new(8);
+        let mut p_a: Vec<u32> = (0..890).collect(); // shared 890-tok system prompt
+        p_a.extend(5000..5030); // 920t total -> checkpoints at 256, 512, 768, 919
+        cache.record_prompt_checkpoints(&p_a);
+        assert_eq!(cache.len(), 4);
+
+        // Shared system prompt + new question B hits 768-tok checkpoint!
+        let mut p_b: Vec<u32> = (0..890).collect();
+        p_b.extend(6000..6030);
+        assert_eq!(cache.find_longest_strict_prefix(&p_b), Some(768));
+
+        // Exact replay of p_a hits 919/920 (n - 1) because we snapshot before final token!
+        assert_eq!(cache.find_longest_strict_prefix(&p_a), Some(919));
+
+        // Multi-turn continuation (p_a + assistant reply + follow-up) ALSO hits 919!
+        let mut p_turn2 = p_a.clone();
+        p_turn2.extend(9000..9060);
+        assert_eq!(cache.find_longest_strict_prefix(&p_turn2), Some(919));
     }
 }
